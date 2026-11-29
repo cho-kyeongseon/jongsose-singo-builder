@@ -7,7 +7,9 @@
 - 0~7단계 완성. 0단계 = 시작 안내(결과 신고서 소개 + 단계별 필수 자료 체크, 잠금 없음).
 - 체크리스트 기준: 같은 파일은 처음 나오는 단계에만 표시. 카톡·과제지시서·케이터링 계약서는 제외(`checklist:false`). 파일 이름 핵심어는 화면에 보이지 않음.
 - 제출물(`출력\`, `종합소득세 신고서\`) 완료. 묶음 PDF는 0단계 추가와 무관해 다시 만들지 않음.
-- GitHub: jongsose-singo-builder (main) · Vercel 자동 배포 — 사이트 첫 화면(index.html)이 작성기로 이동.
+- GitHub: https://github.com/cho-kyeongseon/jongsose-singo-builder (main)
+- Vercel: https://jongsose-singo-builder.vercel.app/ — main에 푸시하면 자동 배포. 첫 화면(index.html)이 작성기로 이동.
+- USB라 Git이 소유자를 못 읽음 → 이 폴더를 전역 `safe.directory`에 등록해 둠(다른 PC에서는 다시 등록 필요).
 
 ## 다음에 할 수 있는 일
 
