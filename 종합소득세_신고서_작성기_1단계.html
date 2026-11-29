@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+ 종합소득세 신고서 작성기  (오프라인 단일 HTML · 외부 라이브러리 없음)
+ 첫 사례: 소담한상 2026년 귀속 · 신고기한 2027-05-31
+================================================================================
+ 파일 구성
+   [1] TAX_RULES[귀속연도]  세법 수치 + 근거 조문 + MCP LAW 확인일   (연도 추가만)
+   [2] CASE                 사업자·자료·사실값(출처 또는 "가정")       (사례마다 교체)
+   [3] FORMS                서식 배경 PNG(base64)·칸 좌표(pt)          (서식 개정 시)
+   [4] 엔진                  단계 잠금·자료 투입·판단·서식 찍기·인쇄    (그대로)
+
+ 값 표기: 모든 판단값은 { v:값, src:'자료'|'계산'|'가정', doc:자료id, note } 형태.
+
+ ── 0단계 · 시작 안내 (state.prep) — 잠금 없음, 다음 단계로 넘기는 값 없음 ──────
+   state.current = 0     시작 안내 화면 (새로 열면 여기부터)
+   state.prep[자료id]    true = 준비 체크. 1단계 진입과 무관(체크 안 해도 1단계 열림)
+   GUIDE.outputs[n]      단계별 결과 서식 목록(결과 서식 장수 계산)
+   CASE.docs[].checklist false = 준비 자료 체크리스트에서 뺌(판단에는 필요)
+
+ ── 인수인계: 다음 단계가 이어받는 값 (state.handoff.s1) ──────────────────────
+   s1.bookkeeping        '복식부기의무자' | '간편장부대상자'
+   s1.isDoubleEntry      true/false
+   s1.revenueByIndustry  { food: 601000000, meat: 55000000 }   2026년 업종별 수입금액
+   s1.revenueTotal       656000000   2026년 수입금액(사업용 유형자산 양도가액 제외)
+   s1.assetSaleAmount    1500000     사업용 유형자산(튀김기) 양도가액 → 2단계 총수입금액 산입
+   s1.convertedRevenue   628500000   주업종 환산 수입금액(성실신고 판정용)
+   s1.mainIndustry       'food'      주업종
+   s1.sincereTarget      false       성실신고확인 대상 여부
+   s1.externalAdjust     true        외부세무조정 대상 여부
+   s1.dueDate            '2027-05-31' 신고·납부기한
+   s1.ledgerSales        646000000   손익계산서 매출(2단계 대사 출발점)
+   s1.netIncomeBooks     -17930000   손익계산서 당기순손익(3단계 출발점)
+
+ ────────────────────────────────────────────────────────────────────────────
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>종합소득세 신고서 작성기</title>
+<style>
+:root{
+  --ink:#1d2433; --sub:#5b6476; --line:#d9dee7; --bg:#f4f6f9; --card:#fff;
+  --accent:#2f5d9e; --accent-weak:#e8eff9; --ok:#21794a; --ok-weak:#e6f4ec;
+  --warn:#a15c00; --warn-weak:#fff3df; --bad:#b3261e; --bad-weak:#fdeceb;
+  --assume:#7a3fb0; --assume-weak:#f3ebfb;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.55}
+header.top{display:flex;align-items:center;gap:16px;padding:12px 20px;background:#1f2b40;color:#fff}
+header.top h1{font-size:17px;margin:0;font-weight:700}
+header.top .meta{font-size:12.5px;opacity:.85;display:flex;gap:14px;flex-wrap:wrap}
+header.top .spacer{flex:1}
+header.top button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 52px)}
+nav.steps{background:#fff;border-right:1px solid var(--line);padding:14px 10px}
+nav.steps h2{font-size:12px;color:var(--sub);margin:4px 8px 10px;font-weight:600;letter-spacing:.02em}
+.step-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;font:inherit;color:var(--ink);cursor:pointer;margin-bottom:2px}
+.step-item .num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--sub)}
+.step-item .lbl{flex:1;font-size:13.5px}
+.step-item .st{font-size:11px;color:var(--sub)}
+.step-item:hover:not(:disabled){background:var(--bg)}
+.step-item.active{background:var(--accent-weak)}
+.step-item.active .num{background:var(--accent);color:#fff}
+.step-item.done .num{background:var(--ok);color:#fff}
+.step-item:disabled{opacity:.45;cursor:not-allowed}
+nav.steps .rules{margin:18px 8px 0;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub)}
+nav.steps .rules b{color:var(--ink)}
+main{padding:20px 28px 60px;max-width:1100px}
+.step-head{display:flex;align-items:flex-start;gap:12px}
+.step-head .ttl{flex:1;min-width:0}
+.step-head h2{margin:0 0 2px;font-size:20px}
+.step-head p{margin:0 0 16px;color:var(--sub)}
+.faq-btn{flex:none;font:inherit;font-size:13px;font-weight:700;color:#7a4b00;background:#fff3df;border:1px solid #f0c98a;border-radius:999px;padding:7px 14px;cursor:pointer;margin-top:2px}
+.faq-btn span{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:999px;background:#a15c00;color:#fff;font-size:11px;line-height:18px}
+.faq-btn:hover{background:#ffe9c2}
+/* 예상 질문 팝업 */
+.faq-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.faq-box{background:#fff;border-radius:14px;max-width:720px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:20px 24px}
+.faq-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.faq-top>div{flex:1}
+.faq-top h3{margin:2px 0 0;font-size:18px}
+.faq-sub{font-size:12px;color:var(--sub);font-weight:600}
+.faq-close{font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer}
+.faq-list{margin:10px 0 0;padding-left:22px}
+.faq-list li{padding:12px 0;border-bottom:1px solid #eef1f5}
+.faq-list li:last-child{border-bottom:0}
+.faq-list .q{font-weight:800;margin-bottom:5px}
+.faq-list .q::before{content:"Q. ";color:#a15c00}
+.faq-list .a{font-size:14px;line-height:1.65}
+.faq-list .a::before{content:"A. ";font-weight:800;color:var(--accent)}
+.faq-list .tip{margin-top:6px;font-size:12.5px;color:var(--sub);background:#f6f8fb;border-radius:6px;padding:6px 9px}
+.faq-foot{margin-top:10px;font-size:12px;color:var(--sub)}
+@media print{.faq-overlay{display:none!important}}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+section.panel>h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+section.panel>h3 .cnt{font-size:12px;color:var(--sub);font-weight:400}
+.drop{border:2px dashed #b8c3d6;border-radius:10px;padding:22px;text-align:center;color:var(--sub);background:#fafbfd;transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-weak);color:var(--accent)}
+.drop label{color:var(--accent);text-decoration:underline;cursor:pointer}
+.drop input{display:none}
+.doc-list{list-style:none;margin:12px 0 0;padding:0}
+.doc-list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #eef1f5}
+.doc-list li:last-child{border-bottom:0}
+.doc-list .badge{flex:none}
+.doc-list .name{flex:1}
+.doc-list .file{font-size:12px;color:var(--sub);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-list .unknown{color:var(--bad)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;line-height:1.6;white-space:nowrap}
+.b-wait{background:#eef1f5;color:var(--sub)}
+.b-in{background:var(--ok-weak);color:var(--ok)}
+.b-unk{background:var(--bad-weak);color:var(--bad)}
+.b-assume{background:var(--assume-weak);color:var(--assume)}
+.b-doc{background:#eef1f5;color:#465066}
+.b-calc{background:var(--accent-weak);color:var(--accent)}
+.b-yes{background:var(--bad-weak);color:var(--bad)}
+.b-no{background:var(--ok-weak);color:var(--ok)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+button.primary,button.secondary{font:inherit;font-weight:700;border-radius:8px;padding:9px 18px;cursor:pointer;border:1px solid var(--accent)}
+button.primary{background:var(--accent);color:#fff}
+button.secondary{background:#fff;color:var(--accent)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.hint{font-size:12.5px;color:var(--sub)}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}   /* 판단 카드는 화면 폭과 무관하게 세로 한 줄 */
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:12.5px;color:var(--sub);font-weight:600}
+.card .v{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.card .v small{font-size:13px;font-weight:600;color:var(--sub)}
+.card .d{font-size:13px}
+.card .law{font-size:12.5px;background:#f6f8fb;border-left:3px solid var(--accent);padding:6px 9px;border-radius:0 6px 6px 0}
+.card .trap{font-size:12.5px;background:var(--warn-weak);border-left:3px solid var(--warn);padding:6px 9px;border-radius:0 6px 6px 0}
+.card .trap b,.card .law b{display:block;font-size:11.5px;margin-bottom:2px}
+.card .srcs{display:flex;gap:5px;flex-wrap:wrap}
+.card .confirm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid #eef1f5}
+.card .confirm-row .cs{font-size:12px;color:var(--sub)}
+.card button.confirm{font:inherit;font-size:13px;font-weight:700;border-radius:7px;padding:6px 14px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff}
+/* 판단 카드 색 구분 (tone): add 산입 · exclude 불산입 · none 조정 없음 · recon 대사 일치 · recon-bad 대사 차이 */
+.card[class*="tone-"]{border-left-width:5px}
+.card.tone-add{border-left-color:#2f5d9e}      .card.tone-add .tag{background:#e3ecfa;color:#2f5d9e}
+.card.tone-exclude{border-left-color:#c2410c}  .card.tone-exclude .tag{background:#fdebe1;color:#c2410c}
+.card.tone-none{border-left-color:#8a93a3}     .card.tone-none .tag{background:#eef1f5;color:#5b6476}
+.card.tone-recon{border-left-color:#21794a}    .card.tone-recon .tag{background:#e6f4ec;color:#21794a}
+.card.tone-recon-bad{border-left-color:#b3261e} .card.tone-recon-bad .tag{background:#fdeceb;color:#b3261e}
+.card.confirmed{border-top-color:var(--ok);border-right-color:var(--ok);border-bottom-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.card.confirmed:not([class*="tone-"]){border-left-color:var(--ok)}
+.card.confirmed .confirm-row .cs{color:var(--ok);font-weight:700}
+.card.confirmed button.confirm{background:#fff;color:var(--sub);border-color:var(--line);font-weight:400}
+.assume-box{border:1px solid #e1d2f1;background:var(--assume-weak);border-radius:10px;padding:12px 16px;margin-top:14px}
+.assume-box h4{margin:0 0 6px;font-size:13.5px;color:var(--assume)}
+.assume-box ol{margin:0;padding-left:20px;font-size:13px}
+.calc-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.calc-table th,.calc-table td{border-bottom:1px solid #eef1f5;padding:5px 6px;text-align:left}
+.calc-table td.n{text-align:right;font-variant-numeric:tabular-nums}
+.form-wrap{display:flex;flex-direction:column;align-items:safe center;gap:10px;margin-bottom:22px;overflow-x:auto;padding:4px}
+.form-wrap .a4{flex:none}
+.form-bar{display:flex;gap:8px;align-items:center;width:210mm;max-width:100%}
+.form-bar .t{flex:1;font-weight:700}
+.form-bar button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+.form-bar button.print{border-color:var(--accent);color:var(--accent);font-weight:700}
+.next-bar{display:flex;justify-content:flex-end;gap:10px;align-items:center}
+.locked-msg{padding:40px;text-align:center;color:var(--sub)}
+.err{background:var(--bad-weak);color:var(--bad);border:1px solid #f3c2bf;padding:12px 16px;border-radius:10px;margin-bottom:16px}
+
+/* ── A4 서식 (화면·인쇄 공통) ───────────────────────────── */
+.a4{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.18);color:#000;font-family:"Malgun Gothic","맑은 고딕",sans-serif}
+.a4 .bg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.a4 .fld{position:absolute;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;color:#0b2a8a}
+.a4.calib{outline:1px dashed #c33;cursor:crosshair}
+.a4.calib .fld{outline:1px solid rgba(220,40,40,.6);background:rgba(255,230,0,.25)}
+.a4.calib .grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,120,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(0,120,255,.12) 1px,transparent 1px);background-size:50pt 50pt}
+.a4 .coord{position:absolute;background:#c33;color:#fff;font-size:10px;padding:1px 4px;border-radius:3px;pointer-events:none;transform:translate(6px,-18px)}
+
+/* 표로 만드는 검토표(별지서식 없음) */
+.sheet{padding:13mm 12mm;font-size:8.2pt;line-height:1.35}
+.sheet h1{font-size:14pt;text-align:center;margin:0 0 1.5mm;letter-spacing:.2em}
+.sheet .sub{text-align:center;font-size:8.5pt;margin-bottom:3mm;color:#333}
+.sheet h2{font-size:9.5pt;margin:3.5mm 0 1.2mm;border-left:3pt solid #000;padding-left:2mm}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border:.6pt solid #333;padding:1mm 1.5mm;vertical-align:top}
+.sheet th{background:#efefef;font-weight:700;text-align:center}
+.sheet td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheet td.c{text-align:center}
+.sheet .res{font-weight:800}
+.sheet .assume{color:#6a2fa0}
+.sheet table.fam th,.sheet table.fam td{padding:.8mm 1.3mm}
+.sheet .foot{position:absolute;left:14mm;right:14mm;bottom:10mm;font-size:8pt;color:#444;display:flex;justify-content:space-between}
+.sheet .sign{margin-top:5mm;display:flex;justify-content:flex-end;gap:12mm;font-size:9.5pt}
+
+/* 좁은 화면: 단계 목록을 위쪽 가로 줄로 옮겨 본문 폭 확보 */
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.steps{border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}
+  nav.steps h2,nav.steps .rules{display:none}
+  #stepNav{display:flex;gap:4px;overflow-x:auto}
+  .step-item{width:auto;flex:none;margin:0;padding:6px 10px}
+  .step-item .st{display:none}
+  main{padding:16px 14px 40px}
+  header.top{flex-wrap:wrap}
+}
+
+/* 단계별 요약 띠 (화면 맨 위) */
+.step-summary{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#1f2b40;color:#fff;border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:13.5px}
+.step-summary .lbl{font-size:12px;opacity:.75;font-weight:700}
+.step-summary b{font-variant-numeric:tabular-nums}
+.step-summary .eq{font-size:15px}
+.step-summary .eq b{color:#ffd76a}
+.step-summary .pending{font-size:11.5px;background:rgba(255,255,255,.15);padding:2px 8px;border-radius:999px}
+
+#print-root{display:none}
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  header.top,.layout{display:none!important}
+  #print-root{display:block}
+  #print-root .a4{box-shadow:none;page-break-after:always;break-after:page;outline:none}
+  #print-root .a4:last-child{page-break-after:auto;break-after:auto}
+  #print-root .a4 .grid,#print-root .a4 .coord{display:none}
+  #print-root .a4 .fld{outline:none;background:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================================================================
+ [1] TAX_RULES — 귀속연도별 세법 수치. 값마다 근거 조문, 전체에 MCP LAW 확인 기록.
+     새 귀속연도는 MCP LAW(search_law → get_law_text)로 조문을 확인해 블록을 추가한다.
+====================================================================== -->
+<script>
+const TAX_RULES = {
+  2026: {
+    verified: {
+      by: 'MCP LAW (국가법령정보 조회)',
+      on: '2026-11-29',
+      versions: [
+        '소득세법 (법률, 2025.12.23. 공포 · 2026.7.1. 시행) 제19조·제70조·제70조의2·제160조',
+        '소득세법 시행령 (대통령령, 2026.9.30. 공포 · 2026.10.1. 시행) 제131조의2·제133조·제208조',
+        '소득세법 시행령 2027.1.1. 시행예정본 제133조 — 기준금액 변동 없음 확인'
+      ]
+    },
+    // 업종 구분: 가·나·다 (시행령 제208조⑤2호 가~다목, 제133조①1~3호, 제131조의2①1호 가~다목)
+    groups: {
+      '가': { label:'농업·임업·어업, 광업, 도매 및 소매업(상품중개업 제외), 부동산매매업, 그 밖의 사업',
+              book: 300000000, external: 600000000, sincere: 1500000000 },
+      '나': { label:'제조업, 숙박 및 음식점업, 전기·가스, 수도·하수, 건설업, 운수·창고, 정보통신, 금융·보험, 상품중개업',
+              book: 150000000, external: 300000000, sincere: 750000000 },
+      '다': { label:'부동산임대업, 부동산업, 전문·과학·기술서비스, 사업시설관리, 교육, 보건·사회복지, 예술·스포츠, 협회·단체, 수리·개인서비스, 가구내 고용',
+              book: 75000000, external: 150000000, sincere: 500000000 }
+    },
+    law: {
+      book:      { threshold:'소득세법 시행령 제208조 제5항 제2호', base:'소득세법 제160조 제2항·제3항', mix:'소득세법 시행령 제208조 제7항' },
+      external:  { threshold:'소득세법 시행령 제131조의2 제1항 제1호', base:'소득세법 제70조 제6항', other:'소득세법 시행령 제131조의2 제1항 제2호', mix:'소득세법 시행령 제131조의2 제1항 제1호 후단 → 제208조 제7항 준용' },
+      sincere:   { threshold:'소득세법 시행령 제133조 제1항', base:'소득세법 제70조의2 제1항', mix:'소득세법 시행령 제133조 제2항 → 제208조 제7항 준용', due:'소득세법 제70조의2 제2항' },
+      assetSale: '소득세법 제19조 제1항 제20호 (복식부기의무자의 사업용 유형자산 양도) · 시행령 제133조 제1항·제208조 제5항 제2호·제131조의2 제1항 제1호 괄호(수입금액에서 제외)',
+      filing:    '소득세법 제70조 제1항 (결손금이 있는 거주자 포함, 다음 연도 5.1.~5.31. 신고)',
+      holiday:   '국세기본법 제5조 제1항 (기한이 토요일·일요일·공휴일이면 그 다음 날)'
+    }
+  }
+};
+</script>
+
+<!-- ======================================================================
+ [2] CASE — 사례 데이터. 다른 사업자에 쓰려면 이 블록만 바꾼다.
+     src: '자료'(doc = 자료 id) | '가정'(note에 무엇을 가정했는지)
+====================================================================== -->
+<script>
+const CASE = {
+  id: 'sodam-2026',
+  taxYear: 2026,
+  business: { name:'소담한상', owner:'한소담', type:'개인사업자', desc:'한식당 + 정육 코너', term:'제7기 (2026.1.1.~2026.12.31.)' },
+  office: '세무사무실 대리 전자신고',
+
+  // 대표님 예상 질문 — 단계 제목 옆 [대표님 예상 질문] 버튼으로 열림. 세법 용어 없이 쉬운 말로. (2단계부터는 각 단계 블록에서 추가)
+  faq: {
+    1: [
+      { q:'장부를 꼭 복잡하게 써야 하나요?',
+        a:'네. 작년(2025년) 매출이 5억 8천만원이라 법에서 정한 기준(음식점은 1억 5천만원)을 훨씬 넘었어요. 그래서 올해 장부는 돈이 들어오고 나간 것을 양쪽으로 맞춰 적는 "정식 장부(복식부기)"로 써야 해요. 지금 직원분이 정리하신 장부가 그 정식 장부라서 따로 하실 일은 없어요.',
+        tip:'장부 종류는 올해가 아니라 작년 매출로 정해요.' },
+      { q:'세무사한테 한 번 더 확인받아야 하는 "성실신고" 대상인가요?',
+        a:'아니에요. 매출이 아주 큰 가게(음식점 7억 5천만원 이상)만 해당하는데, 올해 매출 6억 5,600만원 중 정육 코너 매출은 기준이 더 높아서 음식점 기준으로 환산하면 6억 2,850만원이에요. 기준보다 적어서 대상이 아니에요.',
+        tip:'대상이었다면 신고기한이 6월 30일로 늘어나고 확인 비용이 따로 들어요.' },
+      { q:'"외부조정 대상"이라는 건 무슨 뜻이에요?',
+        a:'작년 매출이 일정 규모(음식점 3억원)를 넘어서, 세금 계산 서류를 등록된 세무사가 직접 작성해야 하는 가게라는 뜻이에요. 저희 사무실에서 작성해서 신고하니까 대표님이 따로 준비하실 건 없어요.' },
+      { q:'작년에 적자였는데 그래도 신고해야 해요?',
+        a:'네, 적자여도 2027년 5월 31일까지 꼭 신고해야 해요. 그리고 장부상 적자여도 세법으로 다시 계산하면 이익이 나는 경우가 많아요. 소담한상도 다시 계산하니 이익이 나서 세금이 나와요(3단계에서 자세히 설명드려요).' },
+      { q:'중고 튀김기 판 돈도 매출에 들어가요?',
+        a:'"성실신고 대상인지" 같은 기준을 따질 때는 빼요. 하지만 세금을 계산할 때는 사업 수입으로 들어가요. 같은 150만원이 쓰이는 곳마다 다르게 취급되는 거라 헷갈리기 쉬워요.' }
+    ]
+  },
+
+  // 자료: 파일 이름에 keywords가 모두 들어 있으면 그 자료로 인식한다(내용은 읽지 않음).
+  //   checklist:false = 시작 안내의 준비 자료 체크리스트에서 뺀다(카톡·과제지시서처럼 사례마다 있거나 없는 자료). 판단에는 그대로 필요.
+  docs: [
+    { id:'brief',  step:1, label:'과제지시서 (2025년 수입금액)',     keywords:['과제지시서'], checklist:false },
+    { id:'talk1',  step:1, label:'대표님 카톡 (사업·장부)',           keywords:['카톡','사업'], checklist:false },
+    { id:'pl',     step:1, label:'2026년 손익계산서 (기장담당 작성)', keywords:['손익계산서'] },
+    { id:'vat',    step:1, label:'2026년 부가세 신고 요약',           keywords:['부가세'] }
+  ],
+
+  // 업종: group = TAX_RULES 업종 구분, source = 부가세 신고의 어느 금액이 이 업종 수입인지
+  industries: [
+    { key:'food', name:'음식점업 (한식당)',      group:'나', source:'vatTaxable',
+      basis:{ src:'자료', doc:'pl', note:'손익계산서 "음식 매출"은 과세, "정육 매출(면세)"은 면세' } },
+    { key:'meat', name:'정육 소매 (도매 및 소매업)', group:'가', source:'vatExempt',
+      basis:{ src:'자료', doc:'pl', note:'손익계산서 "정육 매출(면세)"' } }
+  ],
+
+  facts: {
+    priorRevenue:   { v:580000000, src:'자료', doc:'brief', note:'2025년 수입금액 580,000,000원 (과제지시서 상황)' },
+    priorMix:       null,   // 2025년 업종별 구성 — 자료 없음 → 엔진이 "가정" 처리
+    priorAssetSale: { v:0, src:'가정', note:'2025년 수입금액 5.8억 원에 사업용 유형자산 양도가액은 들어 있지 않다고 가정' },
+    newBusiness:    { v:false, src:'자료', doc:'pl', note:'손익계산서 "제7기" — 2026년 신규 개시 아님' },
+    priorEstimated: { v:false, src:'가정', note:'2025년 귀속 소득세를 추계결정·경정받지 않았다고 가정 (카톡: 장부는 직원이 정리)' },
+    priorJoteuk:    { v:null,  src:'가정', note:'2025년 조세특례제한법 세액공제·감면 적용 여부는 자료 없음 (1호로 이미 판정되면 영향 없음)' },
+    vat: {
+      doc:'vat',
+      periods: [
+        { name:'1기 확정 (2026.7.)',                     taxBase:285000000, exempt:15000000, assetSale:0 },
+        { name:'2기 확정·수정신고 (2027.1.20./2027.3.15.)', taxBase:317500000, exempt:40000000, assetSale:1500000,
+          note:'수정 후 과세표준 — 테이크아웃 제로페이 12,000,000원 추가, 중고 튀김기 매각 1,500,000원 포함' }
+      ]
+    },
+    ledger: { doc:'pl', sales:646000000, foodSales:591000000, meatSales:55000000, netIncome:-17930000, assetGain:700000 },
+    talk: { doc:'talk1', points:[
+      '"작년에 적자라서 세금은 없겠죠?" — 손익계산서 당기순손실 17,930,000원',
+      '"장부는 직원이 정리했는데" — 복식부기 장부 존재',
+      '"3월에 부가세 수정신고한 제로페이 매출은 장부엔 아직 안 넣었어요"',
+      '"튀김기 판 건 처분이익으로 잡았대요"'
+    ]}
+  }
+};
+</script>
+
+<!-- ======================================================================
+ [3] FORMS — 별지서식 배경과 칸 좌표(pt, A4 = 595.28 × 841.89pt, 왼쪽 위가 0,0).
+     bg: 'data:image/png;base64,...' (오프라인 유지를 위해 HTML 안에 넣는다)
+     fields: [{ key, x, y, w, size, align }]  — 2단계부터 채운다.
+====================================================================== -->
+<script>
+const FORMS = {
+  // 예) 'f52': { title:'서식52 총수입금액 조정명세서', bg:'data:image/png;base64,...',
+  //             fields:[ { key:'rev_total', x:400, y:180, w:120, size:9, align:'right' } ] }
+};
+</script>
+
+<!-- ======================================================================
+ 화면
+====================================================================== -->
+<header class="top">
+  <h1>종합소득세 신고서 작성기</h1>
+  <div class="meta" id="caseMeta"></div>
+  <div class="spacer"></div>
+  <button id="resetBtn" title="저장된 진행 상황을 지우고 처음부터">처음부터</button>
+</header>
+<div class="layout">
+  <nav class="steps">
+    <h2>단계</h2>
+    <div id="stepNav"></div>
+    <div class="rules">
+      <b>작성 규칙</b><br>
+      · 인터넷 없이 동작<br>
+      · 판단 근거는 조문으로<br>
+      · 세법 수치는 MCP LAW로 확인<br>
+      · 자료에 없는 사실은 <span class="badge b-assume">가정</span>
+      <div id="rulesMeta" style="margin-top:8px"></div>
+    </div>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="print-root"></div>
+
+<!-- ======================================================================
+ [4] 엔진
+====================================================================== -->
+<script>
+'use strict';
+const RULES = TAX_RULES[CASE.taxYear];
+const STORE_KEY = 'jongso:' + CASE.id;
+const PT_W = 595.28, PT_H = 841.89;
+
+/* ---------- 공용 도우미 ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (n < 0 ? '△' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR');
+const sum = a => a.reduce((x, y) => x + y, 0);
+const docLabel = id => (CASE.docs.find(d => d.id === id) || {}).label || id;
+const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function srcBadge(s){
+  if (!s) return '';
+  if (s.src === '가정') return `<span class="badge b-assume" title="${esc(s.note)}">가정</span>`;
+  if (s.src === '자료') return `<span class="badge b-doc" title="${esc(s.note||'')}">자료 · ${esc(docLabel(s.doc))}</span>`;
+  return `<span class="badge b-calc">계산</span>`;
+}
+
+/* ---------- 상태 (localStorage에 진행 상황 저장) ---------- */
+let state = load();
+function blank(){ return { current:0, steps:{}, handoff:{}, prep:{} }; }   // current 0 = 시작 안내(0단계)
+function load(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || blank(); } catch(e){ return blank(); } }
+function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+function stepState(n){
+  const s = state.steps[n] ||= { docs:{}, unknown:[], judged:false, done:false };
+  s.confirmed ||= {};   // 판단 카드별 사용자 확정 { 카드id: true }
+  return s;
+}
+
+/* ---------- 주업종 환산 (시행령 제208조 제7항, 제133조 제2항·제131조의2 제1항 준용) ----------
+   rows: [{group, amount}] · kind: 'book' | 'external' | 'sincere'                    */
+function convertRevenue(rows, kind){
+  const byGroup = {};
+  rows.forEach(r => byGroup[r.group] = (byGroup[r.group] || 0) + r.amount);
+  const groups = Object.keys(byGroup);
+  const main = groups.reduce((a, b) => byGroup[b] > byGroup[a] ? b : a, groups[0]);
+  const T = g => RULES.groups[g][kind];
+  const parts = groups.map(g => {
+    const ratio = g === main ? 1 : T(main) / T(g);
+    return { group:g, amount:byGroup[g], ratio, converted:Math.floor(byGroup[g] * ratio) };
+  });
+  return { main, threshold:T(main), total:sum(parts.map(p => p.converted)), parts, simple:sum(Object.values(byGroup)) };
+}
+
+/* 직전연도 업종 구성을 모를 때: 비중 0~100%를 훑어 결론이 바뀌는 구간을 찾는다(2업종). */
+function mixSensitivity(total, inds, kind){
+  if (inds.length !== 2) return null;
+  const res = [];
+  for (let i = 0; i <= 1000; i++){
+    const a = Math.round(total * i / 1000);
+    const c = convertRevenue([{group:inds[0].group, amount:a},{group:inds[1].group, amount:total - a}], kind);
+    res.push({ share:i/10, over:c.total >= c.threshold });
+  }
+  const allSame = res.every(r => r.over === res[0].over);
+  if (allSame) return { allSame:true, over:res[0].over };
+  const flips = res.filter(r => r.over !== res[res.length - 1].over);
+  return { allSame:false, minShare:flips[0].share, maxShare:flips[flips.length-1].share, overAtFlip:flips[0].over };
+}
+
+/* 기한: 토·일이면 다음 월요일 (공휴일은 반영하지 않음 → 가정) */
+function dueDate(y, m, d){
+  const dt = new Date(y, m - 1, d);
+  while (dt.getDay() === 0 || dt.getDay() === 6) dt.setDate(dt.getDate() + 1);
+  return dt;
+}
+
+/* ======================================================================
+   서식 함수 (2~6단계 공용)
+   빈서식 PNG를 A4 배경으로 깔고, pt 좌표 칸에 값을 찍는다. 표로 다시 그리지 않는다.
+     stampForm({ id, bg, fields:[{key,x,y,w,size,align,font}], values:{key:값} })
+   - 숫자는 천단위 쉼표, 음수는 △
+   - '좌표 맞추기' 모드: 50pt 격자 + 칸 테두리, 클릭하면 그 지점의 pt 좌표 표시·복사
+====================================================================== */
+function stampForm({ id, bg, fields = [], values = {} }){
+  const page = document.createElement('div');
+  page.className = 'a4 stamp';
+  page.dataset.formId = id;
+  if (bg){ const img = new Image(); img.className = 'bg'; img.src = bg; img.alt = ''; page.appendChild(img); }
+  const grid = document.createElement('div'); grid.className = 'grid'; page.appendChild(grid);
+  fields.forEach(f => {
+    let v = values[f.key];
+    if (v === undefined || v === null || v === '') return;
+    if (typeof v === 'number') v = won(v);
+    const s = document.createElement('div');
+    s.className = 'fld';
+    s.dataset.key = f.key;
+    s.textContent = v;
+    s.style.left = f.x + 'pt';
+    s.style.top = f.y + 'pt';
+    s.style.fontSize = (f.size || 9) + 'pt';
+    if (f.w){ s.style.width = f.w + 'pt'; s.style.textAlign = f.align || 'right'; }
+    if (f.font) s.style.fontFamily = f.font;
+    s.title = `${f.key}  x=${f.x}pt y=${f.y}pt`;
+    page.appendChild(s);
+  });
+  page.addEventListener('click', e => {
+    if (!page.classList.contains('calib')) return;
+    const r = page.getBoundingClientRect();
+    const x = +((e.clientX - r.left) / r.width * PT_W).toFixed(1);
+    const y = +((e.clientY - r.top) / r.height * PT_H).toFixed(1);
+    page.querySelectorAll('.coord').forEach(n => n.remove());
+    const tip = document.createElement('div');
+    tip.className = 'coord';
+    tip.style.left = (e.clientX - r.left) + 'px';
+    tip.style.top = (e.clientY - r.top) + 'px';
+    tip.textContent = `x:${x}, y:${y}`;
+    page.appendChild(tip);
+    navigator.clipboard?.writeText(`x:${x}, y:${y}`).catch(() => {});
+  });
+  return page;
+}
+
+/* 표로 만드는 검토표(별지서식 없음)도 같은 A4 틀에 담는다 */
+function sheetPage(id, html){
+  const page = document.createElement('div');
+  page.className = 'a4 sheet';
+  page.dataset.formId = id;
+  page.innerHTML = html;
+  return page;
+}
+
+/* 서식 하나를 화면에 붙이고 [이 서식 인쇄]·[좌표 맞추기] 버튼을 단다 */
+function mountForm(container, title, page, { calib = false } = {}){
+  const wrap = document.createElement('div'); wrap.className = 'form-wrap';
+  const bar = document.createElement('div'); bar.className = 'form-bar';
+  bar.innerHTML = `<span class="t">${esc(title)}</span>`;
+  if (calib){
+    const cb = document.createElement('button');
+    cb.textContent = '좌표 맞추기';
+    cb.onclick = () => { page.classList.toggle('calib'); cb.textContent = page.classList.contains('calib') ? '좌표 맞추기 끄기' : '좌표 맞추기'; };
+    bar.appendChild(cb);
+  }
+  const pb = document.createElement('button'); pb.className = 'print'; pb.textContent = '이 서식 인쇄 (A4)';
+  pb.onclick = () => printPages([page]);
+  bar.appendChild(pb);
+  wrap.append(bar, page);
+  container.appendChild(wrap);
+  return wrap;
+}
+
+/* 인쇄: 지정한 쪽만 복제해 인쇄 영역에 넣고 window.print() — 7단계 묶음 인쇄도 이 함수 */
+/* fileName: 'PDF로 저장' 때 기본 파일 이름 — 브라우저는 문서 제목(document.title)을 기본 이름으로 쓰므로 인쇄 동안만 바꿨다가 되돌린다.
+   (저장 폴더는 웹 페이지가 정할 수 없음 → tools\신고서묶음_PDF저장.ps1 로 지정 폴더에 바로 저장) */
+function printPages(pages, fileName){
+  const root = $('#print-root');
+  root.innerHTML = '';
+  pages.forEach(p => { const c = p.cloneNode(true); c.classList.remove('calib'); root.appendChild(c); });
+  const imgs = [...root.querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))
+    .then(() => {
+      const oldTitle = document.title;
+      if (fileName) document.title = fileName;
+      const restore = () => { document.title = oldTitle; root.innerHTML = ''; window.removeEventListener('afterprint', restore); };
+      window.addEventListener('afterprint', restore);
+      window.print();
+      setTimeout(restore, 1000);
+    });
+}
+
+/* ======================================================================
+   단계 정의 — 단계마다 { no, title, desc, judge(), render(result, el) }
+   필요한 자료는 CASE.docs 의 step 으로 정한다.
+====================================================================== */
+const STEPS = [
+  { no:1, title:'장부 의무 판정', desc:'장부 의무 · 성실신고확인 · 외부세무조정 대상 판정 → 검토표', judge:judgeStep1, render:renderStep1 },
+  { no:2, title:'총수입금액 확정', desc:'서식52 총수입금액 조정명세서' },
+  { no:3, title:'필요경비 조정', desc:'서식66 · 서식67 · 서식47 → 사업소득금액' },
+  { no:4, title:'인적공제 판정', desc:'부양가족 인적공제 판정표' },
+  { no:5, title:'소득공제 · 과세표준', desc:'서식40 제15쪽 소득공제명세서' },
+  { no:6, title:'세액 계산', desc:'서식40 제19쪽 · 제3쪽 · 개인지방소득세' },
+  { no:7, title:'검증 · 회신 · 인쇄', desc:'검증표 · 대표님 회신 · 신고서 묶음 인쇄' }
+];
+// 1단계 화면 맨 위 요약
+STEPS[0].summary = r => { const h = r.handoff; return { title:'장부 의무 판정 요약', items:[
+  { t:'장부 의무', v:h.bookkeeping },
+  { t:`${CASE.taxYear}년 수입금액`, v:won(h.revenueTotal) + ' 원' },
+  { t:'성실신고확인', v:h.sincereTarget ? '대상' : '대상 아님' },
+  { t:'외부세무조정', v:h.externalAdjust ? '대상' : '대상 아님' },
+  { t:'신고기한', v:h.dueDate, eq:true }
+]}; };
+
+/* ======================================================================
+   1단계 판단
+====================================================================== */
+function judgeStep1(){
+  const F = CASE.facts, L = RULES.law, assumptions = [];
+  const addA = (note) => { if (!assumptions.includes(note)) assumptions.push(note); };
+
+  // ① 2026년(해당 과세기간) 업종별 수입금액 — 부가세 신고 기준, 사업용 유형자산 양도가액 제외
+  const P = F.vat.periods;
+  const taxBase = sum(P.map(p => p.taxBase));
+  const exempt = sum(P.map(p => p.exempt));
+  const assetSale = sum(P.map(p => p.assetSale || 0));
+  const cur = CASE.industries.map(i => ({
+    ...i, amount: i.source === 'vatTaxable' ? taxBase - assetSale : exempt
+  }));
+  const curTotal = sum(cur.map(c => c.amount));
+
+  // ② 2025년(직전 과세기간) 업종별 구성
+  const priorTotal = F.priorRevenue.v - (F.priorAssetSale?.v || 0);
+  if (F.priorAssetSale?.src === '가정') addA(F.priorAssetSale.note);
+  let prior;
+  if (F.priorMix){
+    prior = CASE.industries.map(i => ({ ...i, amount: F.priorMix[i.key] }));
+  } else {
+    prior = cur.map(c => ({ ...c, amount: Math.round(priorTotal * c.amount / curTotal) }));
+    addA(`2025년 수입금액의 업종별 구성 자료가 없어 2026년 비율(${cur.map(c => `${c.name.split(' ')[0]} ${(c.amount/curTotal*100).toFixed(1)}%`).join(' · ')})과 같다고 가정`);
+  }
+
+  // ③ 장부 의무 — 직전연도 수입금액, 주업종 환산
+  const bookConv = convertRevenue(prior, 'book');
+  const bookSens = F.priorMix ? null : mixSensitivity(priorTotal, CASE.industries, 'book');
+  const isNew = F.newBusiness.v === true;
+  const isDouble = !isNew && bookConv.total >= bookConv.threshold;
+
+  // ④ 성실신고확인 — 해당연도 수입금액, 주업종 환산
+  const sinConv = convertRevenue(cur, 'sincere');
+  const sincere = sinConv.total >= sinConv.threshold;
+
+  // ⑤ 외부세무조정 — 복식부기의무자 중 1호(직전연도 수입금액) 또는 2호(추계·신규·조특법)
+  const extConv = convertRevenue(prior, 'external');
+  const extSens = F.priorMix ? null : mixSensitivity(priorTotal, CASE.industries, 'external');
+  const ext1 = extConv.total >= extConv.threshold;
+  const ext2 = [
+    { k:'직전 과세기간 추계결정·경정', f:F.priorEstimated },
+    { k:'직전 과세기간 중 사업 개시', f:{ v:false, src:F.newBusiness.src, doc:F.newBusiness.doc, note:F.newBusiness.note } },
+    { k:'조세특례제한법 세액공제·감면·소득공제 적용(제7조·제86조의3·제104조의8만 적용 제외)', f:F.priorJoteuk }
+  ];
+  const ext2Hit = ext2.some(x => x.f.v === true);
+  if (!ext1) ext2.forEach(x => { if (x.f.src === '가정') addA(x.f.note); });
+  const external = isDouble && (ext1 || ext2Hit);
+
+  // ⑥ 신고기한
+  const due = sincere ? dueDate(CASE.taxYear + 1, 6, 30) : dueDate(CASE.taxYear + 1, 5, 31);
+  addA('신고기한은 토·일요일만 반영하고 공휴일(임시공휴일 포함)은 반영하지 않음');
+
+  // 민감도 설명
+  const fmtSens = (s, yes, no) => !s ? '' : s.allSame
+    ? `2025년 업종 구성이 어떻든 결론은 같다(${s.over ? yes : no}).`
+    : `음식점 비중이 ${s.minShare}%~${s.maxShare}% 구간이면 결론이 바뀐다(→ ${s.overAtFlip ? yes : no}). 그 밖의 구성에서는 결론 동일.`;
+
+  const g = k => RULES.groups[k];
+  const curRow = c => `${c.name}: ${won(c.amount)}원`;
+
+  const cards = [
+    {
+      id:'book',
+      k:'장부 의무 (2026년)',
+      v: isDouble ? '복식부기의무자' : '간편장부대상자',
+      d: `직전연도(2025년) 수입금액 ${won(priorTotal)}원 → 주업종(${bookConv.main}목 업종) 환산 ${won(bookConv.total)}원, 기준 ${won(bookConv.threshold)}원 ${isDouble ? '이상' : '미만'}. ${fmtSens(bookSens,'복식부기의무자','간편장부대상자')}`,
+      law: `${L.book.base}, ${L.book.threshold} (가목 ${won(g('가').book)} · 나목 ${won(g('나').book)} · 다목 ${won(g('다').book)}), ${L.book.mix}`,
+      trap: '장부 의무는 해당연도(2026년)가 아니라 직전연도(2025년) 수입금액으로 정한다. 5.8억 원 전부를 기준이 가장 높은 도소매업(3억)으로 보아도 복식부기의무자다.',
+      srcs: [F.priorRevenue, F.priorAssetSale, F.priorMix ? null : { src:'가정', note:'2025년 업종 구성' }]
+    },
+    {
+      id:'revenue',
+      k:'2026년 수입금액 (판정용)',
+      v: `${won(curTotal)}<small> 원</small>`,
+      d: `${cur.map(curRow).join(' · ')}<br>부가세 과세표준 ${won(taxBase)}원 − 튀김기 양도가액 ${won(assetSale)}원 = ${won(taxBase - assetSale)}원, 면세수입금액 ${won(exempt)}원`,
+      law: L.assetSale,
+      trap: `부가세 2기 과세표준에 중고 튀김기 매각 ${won(assetSale)}원이 들어 있다. 매출이 아니므로 판정용 수입금액에서 뺀다(복식부기의무자라 총수입금액에는 2단계에서 따로 산입). 손익계산서 매출 ${won(F.ledger.sales)}원과는 ${won(curTotal - F.ledger.sales)}원 차이(제로페이 장부 누락 등) → 2단계에서 대사.`,
+      srcs: [{ src:'자료', doc:'vat' }, { src:'자료', doc:'pl' }]
+    },
+    {
+      id:'sincere',
+      k:'성실신고확인 대상',
+      v: sincere ? '대상' : '대상 아님',
+      yes: sincere,
+      d: `주업종 ${cur.find(c => c.group === sinConv.main).name} · 환산 수입금액 ${sinConv.parts.map(p => p.group === sinConv.main ? won(p.amount) : `${won(p.amount)} × ${won(g(sinConv.main).sincere)}/${won(g(p.group).sincere)}`).join(' + ')} = <b>${won(sinConv.total)}원</b>, 기준 ${won(sinConv.threshold)}원 ${sincere ? '이상' : '미만'}`,
+      law: `${L.sincere.base}, ${L.sincere.threshold} (1호 ${won(g('가').sincere)} · 2호 ${won(g('나').sincere)} · 3호 ${won(g('다').sincere)}), ${L.sincere.mix}`,
+      trap: `성실신고는 직전연도가 아니라 해당연도(2026년) 수입금액으로 본다. 정육을 음식점 기준에 그냥 더하면(단순합계 ${won(sinConv.simple)}원) 기준에 더 가까워 보이지만, 겸영은 주업종 기준으로 환산한다.`,
+      srcs: [{ src:'계산' }]
+    },
+    {
+      id:'external',
+      k:'외부세무조정 대상',
+      v: !isDouble ? '해당 없음 (간편장부대상자)' : external ? '대상' : '대상 아님',
+      yes: external,
+      d: `직전연도 수입금액 주업종 환산 ${won(extConv.total)}원, 기준 ${won(extConv.threshold)}원 ${ext1 ? '이상 → 1호 해당' : '미만'}. ${fmtSens(extSens,'대상','대상 아님')} 조정계산서는 조정반 소속 세무사 등이 작성.`,
+      law: `${L.external.base}, ${L.external.threshold} (가목 ${won(g('가').external)} · 나목 ${won(g('나').external)} · 다목 ${won(g('다').external)}), ${L.external.mix}; 2호 요건은 ${L.external.other}`,
+      trap: '외부조정 기준도 직전연도 수입금액이다. 2025년 업종 구성을 모르면 도소매 기준(6억)만 보고 "5.8억이라 대상 아님"으로 잘못 판정하기 쉽다 — 주업종이 음식점이면 기준은 3억이다.',
+      srcs: [F.priorRevenue, F.priorMix ? null : { src:'가정', note:'2025년 업종 구성' }]
+    },
+    {
+      id:'due',
+      k:'신고 · 납부기한',
+      v: fmtDate(due),
+      d: sincere ? '성실신고확인서 제출 → 6월 30일까지' : '성실신고확인 대상이 아니므로 일반 기한(5월 31일). 결손이어도 신고 의무 있음.',
+      law: `${L.filing}; ${L.sincere.due}; ${L.holiday}`,
+      trap: '카톡 "작년에 적자라서 세금은 없겠죠?" — 장부상 당기순손실이어도 신고는 해야 하고, 세무조정(3단계) 후 소득이 생길 수 있다.',
+      srcs: [{ src:'자료', doc:'talk1' }]
+    }
+  ];
+
+  const handoff = {
+    bookkeeping: isDouble ? '복식부기의무자' : '간편장부대상자',
+    isDoubleEntry: isDouble,
+    revenueByIndustry: Object.fromEntries(cur.map(c => [c.key, c.amount])),
+    revenueTotal: curTotal,
+    assetSaleAmount: assetSale,
+    convertedRevenue: sinConv.total,
+    mainIndustry: cur.find(c => c.group === sinConv.main).key,
+    sincereTarget: sincere,
+    externalAdjust: external,
+    dueDate: fmtDate(due),
+    ledgerSales: F.ledger.sales,
+    netIncomeBooks: F.ledger.netIncome
+  };
+
+  return { cards, assumptions, handoff, detail:{ cur, prior, priorTotal, taxBase, exempt, assetSale, bookConv, sinConv, extConv, ext1, ext2, isDouble, sincere, external, due } };
+}
+
+/* 1단계 서식: 검토표 (별지서식 없음 → 표) */
+function renderStep1(res, el){
+  const D = res.detail, L = RULES.law, g = k => RULES.groups[k];
+  const yn = b => b ? '해당' : '해당 없음';
+  const html = `
+    <h1>장부 의무 판정 검토표</h1>
+    <div class="sub">${esc(CASE.business.name)} (대표 ${esc(CASE.business.owner)}) · ${CASE.taxYear}년 귀속 종합소득세 · ${esc(CASE.business.term)}</div>
+
+    <h2>1. 업종별 수입금액</h2>
+    <table>
+      <tr><th>업종</th><th>구분</th><th>${CASE.taxYear - 1}년(직전)</th><th>${CASE.taxYear}년(해당)</th><th>산출 근거</th></tr>
+      ${D.cur.map((c, i) => `<tr><td>${esc(c.name)}</td><td class="c">${c.group}목</td>
+        <td class="n">${won(D.prior[i].amount)}${CASE.facts.priorMix ? '' : '<span class="assume"> (가정)</span>'}</td>
+        <td class="n">${won(c.amount)}</td>
+        <td>${c.source === 'vatTaxable' ? `부가세 과세표준 ${won(D.taxBase)} − 튀김기 ${won(D.assetSale)}` : `부가세 면세수입금액 합계`}</td></tr>`).join('')}
+      <tr><td><b>합계</b></td><td></td><td class="n"><b>${won(D.priorTotal)}</b></td><td class="n"><b>${won(sum(D.cur.map(c => c.amount)))}</b></td><td>사업용 유형자산 양도가액 제외</td></tr>
+    </table>
+
+    <h2>2. 판정</h2>
+    <table>
+      <tr><th style="width:17%">구분</th><th style="width:10%">기준 연도</th><th style="width:16%">환산 수입금액</th><th style="width:14%">기준금액</th><th style="width:14%">결과</th><th>근거 조문</th></tr>
+      <tr><td>장부 의무</td><td class="c">${CASE.taxYear - 1}년</td><td class="n">${won(D.bookConv.total)}</td><td class="n">${won(D.bookConv.threshold)}</td>
+        <td class="c res">${D.isDouble ? '복식부기의무자' : '간편장부대상자'}</td><td>${L.book.base}; ${L.book.threshold}; ${L.book.mix}</td></tr>
+      <tr><td>성실신고확인</td><td class="c">${CASE.taxYear}년</td><td class="n">${won(D.sinConv.total)}</td><td class="n">${won(D.sinConv.threshold)}</td>
+        <td class="c res">${D.sincere ? '대상' : '대상 아님'}</td><td>${L.sincere.base}; ${L.sincere.threshold}; ${L.sincere.mix}</td></tr>
+      <tr><td>외부세무조정 (1호)</td><td class="c">${CASE.taxYear - 1}년</td><td class="n">${won(D.extConv.total)}</td><td class="n">${won(D.extConv.threshold)}</td>
+        <td class="c res">${D.isDouble ? (D.external ? '대상' : '대상 아님') : '해당 없음'}</td><td>${L.external.base}; ${L.external.threshold}; ${L.external.mix}</td></tr>
+      ${D.ext2.map(x => `<tr><td>외부조정 (2호)</td><td colspan="3">${esc(x.k)}</td><td class="c">${x.f.v === null ? '<span class="assume">미확인</span>' : yn(x.f.v)}${x.f.src === '가정' ? '<span class="assume"> (가정)</span>' : ''}</td><td>${L.external.other}</td></tr>`).join('')}
+      <tr><td>신고·납부기한</td><td colspan="3">${D.sincere ? '성실신고확인서 제출 대상' : '일반 신고 (결손이어도 신고)'}</td><td class="c res">${fmtDate(D.due)}</td><td>${L.filing}; ${L.holiday}</td></tr>
+    </table>
+
+    <h2>3. 주업종 환산 계산</h2>
+    <table>
+      <tr><th>판정</th><th>주업종</th><th>계산식</th><th>환산 수입금액</th></tr>
+      ${[['장부 의무','book',D.bookConv],['성실신고확인','sincere',D.sinConv],['외부세무조정','external',D.extConv]].map(([n, kind, c]) =>
+        `<tr><td>${n}</td><td class="c">${c.main}목</td><td>${c.parts.map(p => p.group === c.main ? won(p.amount) : `${won(p.amount)} × ${won(g(c.main)[kind])}/${won(g(p.group)[kind])}`).join(' + ')}</td><td class="n">${won(c.total)}</td></tr>`).join('')}
+    </table>
+
+    <h2>4. 가정</h2>
+    <table>${res.assumptions.map((a, i) => `<tr><td class="c" style="width:8%">${i + 1}</td><td class="assume">${esc(a)}</td></tr>`).join('') || '<tr><td>없음</td></tr>'}</table>
+
+    <h2>5. 세법 수치 확인</h2>
+    <table><tr><td>${RULES.verified.by} · 확인일 ${RULES.verified.on}<br>${RULES.verified.versions.map(esc).join('<br>')}</td></tr></table>
+
+    <div class="sign"><span>작성 : ${esc(CASE.office)}</span><span>검토자 : ______________ (인)</span></div>
+    <div class="foot"><span>자료: ${CASE.docs.filter(d => d.step === 1).map(d => esc(d.label)).join(' · ')}</span><span>1 / 1</span></div>`;
+  mountForm(el, '검토표 — 장부 의무 · 성실신고확인 · 외부조정', sheetPage('s1-review', html));
+}
+
+/* ======================================================================
+   화면 그리기
+====================================================================== */
+function isUnlocked(n){ for (let i = 1; i < n; i++) if (!state.steps[i]?.done) return false; return true; }
+
+function renderNav(){
+  // 0단계(시작 안내)는 잠그지 않고, 1단계도 0단계 체크와 무관하게 열린다
+  const guideItem = typeof renderGuide === 'function'
+    ? `<button class="step-item guide ${state.current === 0 ? 'active' : ''}" data-step="0">
+        <span class="num">i</span><span class="lbl">시작 안내</span><span class="st">${guideNavLabel()}</span></button>` : '';
+  $('#stepNav').innerHTML = guideItem + STEPS.map(s => {
+    const st = state.steps[s.no];
+    const cls = [s.no === state.current ? 'active' : '', st?.done ? 'done' : ''].join(' ');
+    const label = st?.done ? '완료' : !isUnlocked(s.no) ? '잠김' : !s.judge ? '준비 중' : st?.judged ? '판단됨' : '진행 중';
+    return `<button class="step-item ${cls}" data-step="${s.no}" ${isUnlocked(s.no) ? '' : 'disabled'}>
+      <span class="num">${st?.done ? '✓' : s.no}</span><span class="lbl">${esc(s.title)}</span><span class="st">${label}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.step-item').forEach(b => b.onclick = () => { state.current = +b.dataset.step; save(); render(); });
+}
+
+/* 대표님 예상 질문 팝업 — CASE.faq[단계번호] = [{ q, a, tip }] (사례마다 쉬운 말로 작성) */
+function openFaq(step){
+  const list = CASE.faq?.[step.no] || [];
+  const ov = document.createElement('div');
+  ov.className = 'faq-overlay';
+  ov.innerHTML = `<div class="faq-box" role="dialog" aria-modal="true" aria-label="${step.no}단계 대표님 예상 질문">
+    <div class="faq-top"><div><div class="faq-sub">${step.no}단계 · ${esc(step.title)}</div><h3>대표님 예상 질문 메모</h3></div>
+      <button class="faq-close" aria-label="닫기">✕</button></div>
+    <ol class="faq-list">${list.map(f => `<li><div class="q">${esc(f.q)}</div><div class="a">${esc(f.a)}</div>${f.tip ? `<div class="tip">${esc(f.tip)}</div>` : ''}</li>`).join('')}</ol>
+    <div class="faq-foot">세법 용어 없이 대표님께 그대로 말씀드릴 수 있게 쓴 메모입니다. 금액은 이 작성기의 판단 결과와 같습니다.</div>
+  </div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('.faq-close').onclick = close;
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+  ov.querySelector('.faq-close').focus();
+}
+
+/* 단계별 요약 띠 — STEPS[n].summary(res) 가 { title, items:[{t, v, eq}] } 를 돌려주면 화면 맨 위에 표시 */
+function mountSummary(step, res, st){
+  if (!step.summary) return;
+  const s = step.summary(res);
+  const bar = document.createElement('div');
+  bar.className = 'step-summary';
+  bar.innerHTML = `<span class="lbl">${step.no}단계 · ${esc(s.title)}</span>` +
+    s.items.map(i => `<span class="${i.eq ? 'eq' : ''}">${esc(i.t)} <b>${esc(i.v)}</b></span>`).join('') +
+    (st.done ? '' : '<span class="pending">확정 전</span>');
+  $('#main').prepend(bar);
+}
+
+function render(){
+  const B = CASE.business;
+  $('#caseMeta').innerHTML = `<span>${esc(B.name)} · ${esc(B.owner)}</span><span>${CASE.taxYear}년 귀속</span><span>${esc(B.desc)}</span>`;
+  $('#rulesMeta').innerHTML = RULES ? `세법 수치 확인: ${RULES.verified.on}` : '';
+  renderNav();
+  const main = $('#main');
+  if (!RULES){
+    main.innerHTML = `<div class="err">${CASE.taxYear}년 귀속 세법 수치(TAX_RULES)가 없습니다. MCP LAW로 조문을 확인한 뒤 TAX_RULES에 추가하세요.</div>`;
+    return;
+  }
+  if (state.current === 0){   // 시작 안내 — 0단계 블록이 아직 안 읽혔으면 비워 두고 그 블록의 render()를 기다린다
+    if (typeof renderGuide === 'function') renderGuide(main); else main.innerHTML = '';
+    return;
+  }
+  const step = STEPS.find(s => s.no === state.current);
+  const faqN = (CASE.faq?.[step.no] || []).length;
+  main.innerHTML = `<div class="step-head"><div class="ttl"><h2>${step.no}단계 · ${esc(step.title)}</h2><p>${esc(step.desc)}</p></div>
+    ${faqN ? `<button class="faq-btn" id="faqBtn" title="대표님이 물어보실 만한 질문과 쉬운 답">대표님 예상 질문 <span>${faqN}</span></button>` : ''}</div>`;
+  if (faqN) $('#faqBtn').onclick = () => openFaq(step);
+  if (!isUnlocked(step.no)){ main.insertAdjacentHTML('beforeend', `<div class="panel locked-msg">앞 단계를 끝내면 열립니다.</div>`); return; }
+  if (!step.judge){ main.insertAdjacentHTML('beforeend', `<section class="panel locked-msg">이 단계는 다음 파트에서 붙입니다.</section>`); return; }
+
+  const st = stepState(step.no);
+  const docs = CASE.docs.filter(d => d.step === step.no);
+  const ready = docs.every(d => st.docs[d.id]);
+
+  // 자료 투입
+  const p1 = document.createElement('section'); p1.className = 'panel';
+  p1.innerHTML = `<h3>자료 투입 <span class="cnt">${Object.keys(st.docs).filter(k => docs.some(d => d.id === k)).length} / ${docs.length}</span></h3>
+    <div class="drop" id="drop">파일을 여기에 끌어 놓거나 <label>파일 선택<input type="file" multiple id="pick"></label><br>
+      <span class="hint">파일 이름의 핵심어로 자료를 알아봅니다. 내용은 읽지 않습니다.</span></div>
+    <ul class="doc-list">
+      ${docs.map(d => `<li><span class="badge ${st.docs[d.id] ? 'b-in' : 'b-wait'}">${st.docs[d.id] ? '투입됨' : '대기'}</span>
+        <span class="name">${esc(d.label)}</span><span class="file" title="${esc(st.docs[d.id] || '')}">${esc(st.docs[d.id] || '핵심어: ' + d.keywords.join(' + '))}</span></li>`).join('')}
+      ${st.unknown.map(f => `<li><span class="badge b-unk">인식 못함</span><span class="name unknown">${esc(f)}</span><span class="file">이 단계 자료가 아님</span></li>`).join('')}
+    </ul>
+    <div class="actions"><button class="primary" id="judgeBtn" ${ready ? '' : 'disabled'}>판단</button>
+      <span class="hint">${ready ? '필요한 자료가 모두 들어왔습니다.' : '필요한 자료가 모두 들어오면 판단 버튼이 열립니다.'}</span></div>`;
+  main.appendChild(p1);
+  wireDrop(step.no);
+  $('#judgeBtn').onclick = () => {   // 다시 판단하면 확정을 처음부터
+    st.judged = true; st.confirmed = {};
+    if (st.done){ st.done = false; delete state.handoff['s' + step.no]; }
+    save(); render();
+  };
+
+  if (!st.judged || !ready) return;
+  const res = step.judge();
+  mountSummary(step, res, st);   // 화면 맨 위: 이 단계의 주요 결과
+
+  // 판단 카드
+  const p2 = document.createElement('section'); p2.className = 'panel';
+  const nConfirmed = res.cards.filter(c => st.confirmed[c.id]).length;
+  const allConfirmed = nConfirmed === res.cards.length;
+  p2.innerHTML = `<h3>판단 결과 <span class="cnt">확정 ${nConfirmed} / ${res.cards.length}</span></h3>
+    <p class="hint" style="margin:-6px 0 12px">항목마다 내용을 검토하고 [확정]을 누르세요. 모두 확정해야 다음 단계로 넘어갈 수 있습니다.</p>
+    <div class="cards">${res.cards.map(c => `
+    <div class="card ${st.confirmed[c.id] ? 'confirmed' : ''} ${c.tone ? 'tone-' + c.tone : ''}"><div class="k">${c.tag ? `<span class="badge tag">${esc(c.tag)}</span> ` : ''}${esc(c.k)}</div>
+      <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div>
+      <div class="d">${c.d}</div>
+      <div class="law"><b>근거 조문</b>${esc(c.law)}</div>
+      <div class="trap"><b>함정</b>${esc(c.trap)}</div>
+      <div class="srcs">${(c.srcs || []).filter(Boolean).map(srcBadge).join('')}</div>
+      <div class="confirm-row"><span class="cs">${st.confirmed[c.id] ? '✓ 확정됨' : '검토 대기'}</span>
+        <button class="confirm" data-card="${esc(c.id)}">${st.confirmed[c.id] ? '확정 취소' : '확정'}</button></div>
+    </div>`).join('')}</div>
+    ${res.assumptions.length ? `<div class="assume-box"><h4>가정 — 자료에 없는 사실</h4><ol>${res.assumptions.map(a => `<li>${esc(a)}</li>`).join('')}</ol></div>` : ''}`;
+  main.appendChild(p2);
+  p2.querySelectorAll('button.confirm').forEach(b => b.onclick = () => {
+    const id = b.dataset.card;
+    if (st.confirmed[id]){
+      delete st.confirmed[id];
+      if (st.done){ st.done = false; delete state.handoff['s' + step.no]; }   // 확정 취소 → 이 단계 완료도 풀림(뒤 단계 잠김)
+    } else st.confirmed[id] = true;
+    save(); render();
+    document.querySelector(`button.confirm[data-card="${id}"]`)?.closest('.card').scrollIntoView({ block:'nearest' });
+  });
+
+  // 서식
+  const p3 = document.createElement('section'); p3.className = 'panel';
+  p3.innerHTML = `<h3>서식</h3>`;
+  main.appendChild(p3);
+  step.render(res, p3);
+
+  // 다음 단계
+  const p4 = document.createElement('div'); p4.className = 'next-bar';
+  const next = STEPS.find(s => s.no === step.no + 1);
+  p4.innerHTML = `<span class="hint">${allConfirmed ? `확정한 판단 결과를 ${step.no + 1 <= STEPS.length ? step.no + 1 + '단계로' : ''} 넘깁니다.` : `판단 결과를 모두 확정해야 넘어갈 수 있습니다 (확정 ${nConfirmed} / ${res.cards.length}).`}</span>
+    <button class="primary" id="nextBtn" ${allConfirmed ? '' : 'disabled'}>${next ? `${st.done ? '' : '이 단계 완료 → '}${next.no}단계로` : '완료'}</button>`;
+  main.appendChild(p4);
+  $('#nextBtn').onclick = () => {
+    st.done = true;
+    state.handoff['s' + step.no] = res.handoff;
+    if (next) state.current = next.no;
+    save(); render(); window.scrollTo(0, 0);
+  };
+}
+
+/* 파일 인식: 핵심어가 모두 들어 있는 자료 (NFC 정규화 — 맥에서 온 파일 이름 대비) */
+function recognize(fileName, stepNo){
+  const n = fileName.normalize('NFC');
+  return CASE.docs.find(d => d.step === stepNo && d.keywords.every(k => n.includes(k.normalize('NFC'))));
+}
+function addFiles(files, stepNo){
+  const st = stepState(stepNo);
+  [...files].forEach(f => {
+    const d = recognize(f.name, stepNo);
+    if (d){ st.docs[d.id] = f.name; st.unknown = st.unknown.filter(u => u !== f.name); }
+    else if (!st.unknown.includes(f.name)) st.unknown.push(f.name);
+  });
+  save(); render();
+}
+function wireDrop(stepNo){
+  const z = $('#drop');
+  ['dragenter','dragover'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.remove('over'); }));
+  z.addEventListener('drop', ev => addFiles(ev.dataTransfer.files, stepNo));
+  $('#pick').addEventListener('change', ev => addFiles(ev.target.files, stepNo));
+}
+// 끌어 놓기 영역 밖에 떨어뜨려도 브라우저가 파일을 열지 않게
+['dragover','drop'].forEach(e => window.addEventListener(e, ev => ev.preventDefault()));
+
+$('#resetBtn').onclick = () => { if (confirm('진행 상황을 지우고 처음부터 할까요?')){ state = blank(); save(); render(); } };
+
+render();
+</script>
+
+<!-- ======================================================================
+ 0단계 · 시작 안내  (1단계 앞 — 결과 신고서 · 단계별 필수 자료 체크)
+   - 체크는 준비 확인용. 다 체크하지 않아도 1단계는 열린다(잠금과 무관).
+   - 체크 상태: state.prep[자료id] = true. 이미 그 단계에 투입된 자료는 자동으로 체크로 본다.
+   - 같은 파일(핵심어 같음)은 처음 나오는 단계에만 넣고 뒤 단계에서는 뺀다. checklist:false 자료(카톡·과제지시서 등)는 뺀다. 핵심어는 화면에 안 보임.
+   - 자료 목록은 CASE.docs 에서 읽으므로 단계 블록이 붙은 만큼만 보인다(단계 사본 대비).
+====================================================================== -->
+<script>
+/* 결과 서식 목록 — 서식 구성(엔진 공통)이라 사례가 바뀌어도 그대로. kind: 'form' 별지서식(제출) · 'sheet' 검토표(사무실 보관) · 'text' 글 */
+const GUIDE = {
+  outputs: {
+    1: [{ name:'장부 의무 판정 검토표', full:'장부 의무 · 성실신고확인 · 외부세무조정 판정', kind:'sheet' }],
+    2: [{ name:'서식52(1) 총수입금액 조정명세서', full:'소득세법 시행규칙 별지 제52호서식(1)', kind:'form' },
+        { name:'서식52(2) 조정후총수입금액명세서', full:'소득세법 시행규칙 별지 제52호서식(2)', kind:'form' }],
+    3: [{ name:'서식66 선급비용 조정명세서', full:'소득세법 시행규칙 별지 제66호서식', kind:'form' },
+        { name:'서식67 제세공과금 조정명세서', full:'소득세법 시행규칙 별지 제67호서식', kind:'form' },
+        { name:'서식47 소득금액조정합계표', full:'소득세법 시행규칙 별지 제47호서식', kind:'form' }],
+    4: [{ name:'부양가족 인적공제 판정표', full:'기본공제 · 추가공제 · 자녀세액공제 대상 판정', kind:'sheet' }],
+    5: [{ name:'서식40 제15쪽 소득공제명세서', full:'소득세법 시행규칙 별지 제40호서식(1) 제15쪽', kind:'form' }],
+    6: [{ name:'서식40 제19쪽 세액감면·세액공제명세서', full:'소득세법 시행규칙 별지 제40호서식(1) 제19쪽', kind:'form' },
+        { name:'서식40 제3쪽 과세표준확정신고 및 납부계산서', full:'소득세법 시행규칙 별지 제40호서식(1) 제3쪽', kind:'form' },
+        { name:'개인지방소득세 계산표', full:'지방세법 제92조·제95조에 따른 계산', kind:'sheet' }],
+    7: [{ name:'검증표', full:'손계산 · 서식 간 맞추기', kind:'sheet' },
+        { name:'대표님 회신', full:'카톡에 붙여 넣는 안내 글', kind:'text' }]
+  },
+};
+
+/* 결과 신고서의 근거 조문 — MCP LAW get_law_text(소득세법 제70조, 조회 기준일 = 과세기간 종료일) */
+TAX_RULES[2026].law.guide = {
+  filing:  '소득세법 제70조 제1항 · 제3항 (종합소득 과세표준확정신고, 다음 연도 5.1.~5.31.)',
+  attach:  '소득세법 제70조 제4항 (신고서에 첨부: 제1호 공제 증명서류 · 제3호 재무상태표·손익계산서·조정계산서 등 — 복식부기의무자가 제3호 서류를 내지 않으면 신고하지 않은 것으로 봄)',
+  adjust:  '소득세법 제70조 제6항 (외부세무조정 대상은 조정반 소속 세무사 등이 조정계산서 작성)',
+  local:   '지방세법 제95조 제1항 (개인지방소득세는 종합소득세 신고기한까지 납세지 관할 지방자치단체에 신고)',
+  verified:{ law:'소득세법', mst:'280405', efYd:'20261231', on:'2026-11-29', note:'2026.7.1. 시행본(법률 제21221호)' }
+};
+
+/* 체크리스트 자료: 단계별로, 처음 나오는 파일만(앞 단계와 같은 파일은 뒤 단계에서 빼고),
+   checklist:false 자료(카톡·과제지시서·사례마다 있거나 없는 자료)는 뺀다.
+   같은 파일 판별에는 파일 이름 핵심어를 쓰지만 화면에는 보이지 않는다. */
+const guideKeyOf = d => d.keywords.map(k => k.normalize('NFC')).sort().join('+');
+function guideDocs(){
+  const seen = new Set(), rows = [];
+  [...CASE.docs].sort((a, b) => a.step - b.step).forEach(d => {
+    const key = guideKeyOf(d);
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (d.checklist !== false) rows.push(d);
+  });
+  return rows;
+}
+function prepInserted(d){   // 같은 파일이 어느 단계에든 이미 투입됨
+  return CASE.docs.some(x => guideKeyOf(x) === guideKeyOf(d) && state.steps[x.step]?.docs?.[x.id]);
+}
+function prepChecked(d){ state.prep ||= {}; return !!state.prep[d.id] || prepInserted(d); }
+function guideCount(){
+  const files = guideDocs();
+  return { total: files.length, done: files.filter(prepChecked).length };
+}
+function guideNavLabel(){ const c = guideCount(); return `준비 ${c.done}/${c.total}`; }
+
+function guideDue(){
+  const h1 = state.handoff.s1, y = CASE.taxYear + 1;
+  return h1 ? { v: h1.dueDate, note:'1단계 판정 결과' }
+            : { v: `${y}-05-31`, note:`일반 기한 — 성실신고확인 대상이면 ${y}-06-30, 주말이면 다음 월요일 (1단계에서 판정)` };
+}
+
+function renderGuide(main){
+  const B = CASE.business, G = RULES.law.guide || {}, c = guideCount(), due = guideDue();
+  const docs = guideDocs();
+  const faqN = (CASE.faq?.[0] || []).length;
+  const nForms = STEPS.reduce((a, s) => a + (GUIDE.outputs[s.no] || []).filter(o => o.kind !== 'text').length, 0);
+
+  main.innerHTML = `
+    <div class="step-summary"><span class="lbl">시작 안내 · 요약</span>
+      <span>${esc(B.name)} <b>${CASE.taxYear}년 귀속</b></span>
+      <span>진행 <b>${STEPS.length}단계</b></span>
+      <span>결과 서식 <b>${nForms}장</b></span>
+      <span>신고기한 <b>${esc(due.v)}</b></span>
+      <span class="eq">준비 자료 <b>${c.done} / ${c.total}</b></span></div>
+
+    <div class="step-head"><div class="ttl"><h2>시작 안내</h2>
+      <p>마지막에 어떤 신고서가 나오는지와, 단계마다 준비할 자료를 먼저 확인합니다.</p></div>
+      ${faqN ? `<button class="faq-btn" id="faqBtn" title="대표님이 물어보실 만한 질문과 쉬운 답">대표님 예상 질문 <span>${faqN}</span></button>` : ''}</div>
+
+    <section class="panel">
+      <h3>결과물 — 이 작성기로 만드는 신고서</h3>
+      <div class="g-result">
+        <div class="g-main">
+          <div class="k">신고서</div>
+          <div class="v">종합소득세 과세표준확정신고 및 납부계산서</div>
+          <div class="d">${esc(B.name)} (대표 ${esc(B.owner)}) · ${esc(B.desc)} · ${CASE.taxYear}년 귀속 (${esc(B.term)})</div>
+          <div class="d">신고서 본표(별지 제40호서식(1))에 소득금액 조정 명세서를 붙이고, 개인지방소득세도 같은 기한에 신고합니다.</div>
+          <div class="g-due"><span>신고·납부기한</span><b>${esc(due.v)}</b><em>${esc(due.note)}</em></div>
+          <div class="law"><b>근거 조문</b>${esc(G.filing || RULES.law.filing)}<br>${esc(G.attach || '')}<br>${esc(G.local || '')}</div>
+        </div>
+        <div class="g-files">
+          <div class="k">마지막에 받는 것</div>
+          <ul>
+            <li><b>신고서 묶음 PDF</b><span>1~6단계 서식 ${nForms - 1}장 + 검증표 1장 (A4 한 장씩)</span></li>
+            <li><b>대표님 회신 글</b><span>납부할 금액·기한·확인할 일을 쉬운 말로</span></li>
+          </ul>
+          <div class="hint">별지서식은 세무서에 내는 신고서·첨부서류이고, 검토표는 사무실에서 판단 근거로 보관하는 표입니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>단계별 필수 자료 <span class="cnt">준비 ${c.done} / ${c.total}</span></h3>
+      <p class="hint" style="margin:-6px 0 10px">준비한 자료에 체크하세요. 체크는 준비 확인용이라 <b>다 체크하지 않아도 1단계를 시작할 수 있습니다.</b>
+        한 번 준비한 자료는 뒤 단계에서 다시 준비하지 않아도 됩니다.</p>
+      <div class="actions" style="margin:0 0 12px">
+        <button class="secondary" id="prepAll">모두 체크</button>
+        <button class="secondary" id="prepNone">체크 지우기</button>
+        <button class="secondary" id="prepPrint">체크리스트 인쇄 (A4)</button></div>
+      <div class="g-check">${STEPS.map(s => {
+        const list = docs.filter(d => d.step === s.no);
+        if (!list.length) return '';
+        return `<div class="g-group"><div class="g-gh"><span class="g-no">${s.no}</span><b>${esc(s.title)}</b></div>
+          <ul>${list.map(d => {
+            const on = prepChecked(d), ins = prepInserted(d);
+            return `<li class="${on ? 'on' : ''}"><label>
+              <input type="checkbox" data-doc="${esc(d.id)}" ${on ? 'checked' : ''} ${ins ? 'disabled' : ''}>
+              <span class="name">${esc(d.label)}</span></label>
+              ${ins ? '<span class="badge b-in">투입됨</span>' : ''}</li>`; }).join('')}</ul></div>`; }).join('')}
+      </div>
+    </section>
+
+    <div class="next-bar"><span class="hint">${c.done < c.total ? `아직 체크하지 않은 자료 ${c.total - c.done}개 — 그래도 시작할 수 있습니다.` : '필요한 자료를 모두 준비했습니다.'}</span>
+      <button class="primary" id="guideStart">${state.steps[1]?.judged || state.steps[1]?.done ? '1단계로' : '1단계 시작'} →</button></div>`;
+
+  if (faqN) $('#faqBtn').onclick = () => openFaq({ no:0, title:'시작 안내' });
+  const keep = () => { const y = window.scrollY; save(); render(); window.scrollTo(0, y); };
+  main.querySelectorAll('.g-check input[type=checkbox]').forEach(cb => cb.onchange = () => {
+    state.prep ||= {};
+    if (cb.checked) state.prep[cb.dataset.doc] = true; else delete state.prep[cb.dataset.doc];
+    keep();
+  });
+  $('#prepAll').onclick = () => { state.prep = {}; docs.forEach(d => state.prep[d.id] = true); keep(); };
+  $('#prepNone').onclick = () => { state.prep = {}; keep(); };
+  $('#prepPrint').onclick = () => printPages([guideChecklistPage()], `${B.name}_${CASE.taxYear}귀속_준비자료_체크리스트`);
+  $('#guideStart').onclick = () => { state.current = 1; save(); render(); window.scrollTo(0, 0); };
+}
+
+/* 체크리스트 A4 (별지서식 없음 → 표) */
+function guideChecklistPage(){
+  const B = CASE.business, docs = guideDocs(), c = guideCount();
+  const rows = STEPS.map(s => {
+    const list = docs.filter(d => d.step === s.no);
+    return list.map((d, i) => `<tr>${i === 0 ? `<td class="c" rowspan="${list.length}">${s.no}</td><td rowspan="${list.length}">${esc(s.title)}</td>` : ''}
+      <td>${esc(d.label)}</td><td class="c">${prepChecked(d) ? '☑' : '☐'}</td></tr>`).join('');
+  }).join('');
+  return sheetPage('s0-checklist', `
+    <h1>준비 자료 체크리스트</h1>
+    <div class="sub">${esc(B.name)} (대표 ${esc(B.owner)}) · ${CASE.taxYear}년 귀속 종합소득세 · 신고기한 ${esc(guideDue().v)}</div>
+    <h2>단계별 필수 자료 (준비 ${c.done} / ${c.total})</h2>
+    <table><tr><th style="width:7%">단계</th><th style="width:22%">내용</th><th>자료</th><th style="width:10%">준비</th></tr>${rows}</table>
+    <div class="foot"><span>${esc(CASE.office)}</span><span>1 / 1</span></div>`);
+}
+
+CASE.faq[0] = [
+  { q:'제가 뭘 준비해 드리면 돼요?',
+    a:'아래 목록에 있는 자료예요. 장부·부가세 자료는 기장 담당자가 갖고 있어서, 대표님께는 카톡으로 사업·가족 이야기와 카드 영수증 표시, 가족관계 서류 정도만 부탁드려요.',
+    tip:'한 번 주신 자료는 뒤 단계에서 다시 쓰니 같은 걸 두 번 주실 필요는 없어요.' },
+  { q:'언제까지 신고해야 해요?',
+    a:'보통 내년 5월 31일까지예요. 매출이 아주 큰 사업자는 6월 30일까지인데, 해당되는지는 첫 단계에서 바로 확인해 드려요.',
+    tip:'기한 날이 주말이면 그다음 월요일까지예요.' },
+  { q:'세무서에는 어떤 서류가 들어가요?',
+    a:'종합소득세 신고서 본표와, 장부의 이익을 세금 기준으로 고친 명세서들이 함께 들어가요. 지방소득세도 같은 날까지 따로 신고해요.',
+    tip:'사무실에서 판단한 근거표는 보관용이라 세무서에 내지 않아요.' },
+  { q:'자료가 다 없으면 시작을 못 하나요?',
+    a:'아니요, 바로 시작할 수 있어요. 단계마다 그 단계에 필요한 자료만 있으면 되니까, 나머지는 진행하면서 받아도 돼요.' }
+];
+render();
+</script>
+<style>
+.step-item.guide .num{background:#fff3df;color:#a15c00;font-style:italic;font-family:Georgia,serif}
+.step-item.guide.active .num{background:#a15c00;color:#fff}
+.step-item.guide{margin-bottom:8px;border-bottom:1px dashed var(--line);border-radius:8px 8px 0 0}
+.g-result{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.g-result .k{font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:4px}
+.g-main{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.g-main .v{font-size:18px;font-weight:800;letter-spacing:-.01em}
+.g-main .d{font-size:13px}
+.g-main .law{font-size:12.5px;background:#f6f8fb;border-left:3px solid var(--accent);padding:6px 9px;border-radius:0 6px 6px 0;margin-top:4px}
+.g-main .law b{display:block;font-size:11.5px;margin-bottom:2px}
+.g-due{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;background:var(--accent-weak);border-radius:8px;padding:7px 10px}
+.g-due span{font-size:12px;color:var(--sub);font-weight:700}
+.g-due b{font-size:16px;color:var(--accent)}
+.g-due em{font-style:normal;font-size:12px;color:var(--sub)}
+.g-files{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fbfcfe}
+.g-files ul{list-style:none;margin:0 0 10px;padding:0}
+.g-files li{padding:7px 0;border-bottom:1px solid #eef1f5;display:flex;flex-direction:column}
+.g-files li span{font-size:12.5px;color:var(--sub)}
+.g-no{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:11.5px;background:var(--line);color:var(--sub)}
+.g-check{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.g-group{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.g-gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.g-group ul{list-style:none;margin:0;padding:0}
+.g-group li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 4px;border-bottom:1px solid #eef1f5}
+.g-group li:last-child{border-bottom:0}
+.g-group li label{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;cursor:pointer}
+.g-group li input{width:17px;height:17px;accent-color:var(--ok);flex:none}
+.g-group li.on .name{color:var(--ok);font-weight:700}
+@media (max-width:820px){ .g-result{grid-template-columns:minmax(0,1fr)} }
+</style>
+
+</body>
+</html>

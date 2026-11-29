@@ -1,0 +1,8 @@
+# 개인 설정·임시 파일
+.claude/settings.local.json
+.vercel
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.bak
