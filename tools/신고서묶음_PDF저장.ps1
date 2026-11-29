@@ -1,6 +1,6 @@
 ﻿<#
   신고서 묶음 PDF를 지정 폴더에 바로 저장한다 (브라우저 인쇄 창 없이).
-  - 작성기 HTML을 임시로 복사해 1~7단계를 자동으로 진행(자료 넣기 → 판단 → 모두 확정 → 다음 단계)
+  - 작성기 HTML을 임시로 복사해 1~7단계를 자동으로 진행(업체 정보 = 사례의 실습 예시 → 자료 넣기 → 판단 → 모두 확정 → 다음 단계)
   - 7단계의 [전체 인쇄]와 같은 쪽들을 모아 Edge(헤드리스)로 PDF 저장
   - 파일 이름: {상호}_{귀속연도}귀속_종합소득세_신고서묶음.pdf  (작성기 안 bundleFileName())
   - 저장 폴더: 기본은 작성기 옆 '종합소득세 신고서' 폴더, -Folder 로 바꿈
@@ -31,7 +31,7 @@ $auto = @"
 <script>
 /* 자동 진행 — 단계마다 CASE.docs 의 자료를 넣은 것으로 치고 판단·확정·다음 */
 (function(){
-  state = blank(); render();
+  state = blank(); state.info = { ...CASE.sample }; applyInfo(state.info); render();   // 업체 정보: 사례의 실습 예시
   const okAll = () => [...document.querySelectorAll('button.confirm')].map(b => b.dataset.card)
     .forEach(id => { const b = document.querySelector('button.confirm[data-card="' + id + '"]'); if (b && !b.disabled) b.click(); });
   for (const s of STEPS){

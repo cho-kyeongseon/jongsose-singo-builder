@@ -14,7 +14,8 @@
 
  ── 0단계 · 시작 안내 = 거래처 요청자료 체크리스트 — 잠금 없음, 넘기는 값 없음 ──
    state.current = 0     시작 안내 화면 (새로 열면 여기부터)
-   state.req[항목id]     {st:'got'|'req'|'na', date, memo}  ☑ 받음 / ☐ 요청 / － 해당없음
+   state.info            {name, owner, desc, year}  업체 정보(시작 안내에서 입력, [처음부터] 전까지 유지) → applyInfo()가 CASE.business·CASE.taxYear에 반영
+   state.req[항목id]     {st:''|'req'|'got'|'na', date, memo}  선택 안 함 / 요청 / 받음 / 해당없음
    state.reqStep[단계]   {asked, due}  단계별 요청일·회신 기한
    REQUESTS              공통 요청 목록(단계별) · GUIDE.when[n] 요청 시기
    CASE.requests.star    ★ = 이 사례에서 자료가 없어 가정으로 처리한 자료
@@ -265,6 +266,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .step-summary .pending{font-size:11.5px;background:rgba(255,255,255,.15);padding:2px 8px;border-radius:999px}
 
 #print-root{display:none}
+.rules-miss h3{margin:0 0 8px;font-size:16px;color:var(--warn)}
+.rules-miss p{margin:0 0 8px}
+.rules-miss pre.ask{white-space:pre-wrap;font:inherit;font-size:13px;background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
 @page{size:A4;margin:0}
 @media print{
   body{background:#fff}
@@ -431,8 +435,24 @@ const FORMS = {
 ====================================================================== -->
 <script>
 'use strict';
-const RULES = TAX_RULES[CASE.taxYear];
 const STORE_KEY = 'jongso:' + CASE.id;
+
+/* ---------- 업체 정보 (시작 안내에서 입력 → state.info, [처음부터] 전까지 유지) ----------
+   입력 전에는 업체명·대표·업태·기간을 비워 둔다. 사례 파일에 적힌 값은 실습 예시(CASE.sample)로만 쓴다.
+   귀속연도를 입력하지 않으면 판단은 사례 자료의 연도(CASE.defaultYear)로 하되, 1단계 → 2단계로는 넘어가지 못한다.
+   귀속연도를 바꾸면 세법 수치(RULES)가 달라지므로 페이지를 다시 읽는다(renderGuide). */
+CASE.sample = { name:CASE.business.name, owner:CASE.business.owner, desc:CASE.business.desc, year:CASE.taxYear };
+CASE.defaultYear = CASE.taxYear;
+function applyInfo(info){
+  info = info || {};
+  const y = +info.year || null;
+  CASE.info = { name:info.name || '', owner:info.owner || '', desc:info.desc || '', year:y };
+  // 과세기간: 소득세법 제5조 제1항 (1.1.~12.31.)
+  Object.assign(CASE.business, { name:CASE.info.name, owner:CASE.info.owner, desc:CASE.info.desc, term: y ? `${y}.1.1. ~ ${y}.12.31.` : '' });
+  CASE.taxYear = y || CASE.defaultYear;
+}
+applyInfo((() => { try { return (JSON.parse(localStorage.getItem(STORE_KEY)) || {}).info; } catch(e){ return null; } })());
+const RULES = TAX_RULES[CASE.taxYear];
 const PT_W = 595.28, PT_H = 841.89;
 
 /* ---------- 공용 도우미 ---------- */
@@ -452,7 +472,7 @@ function srcBadge(s){
 
 /* ---------- 상태 (localStorage에 진행 상황 저장) ---------- */
 let state = load();
-function blank(){ return { current:0, steps:{}, handoff:{}, req:{}, reqStep:{} }; }   // current 0 = 시작 안내(0단계)
+function blank(){ return { current:0, steps:{}, handoff:{}, req:{}, reqStep:{}, info:{} }; }   // current 0 = 시작 안내(0단계)
 function load(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || blank(); } catch(e){ return blank(); } }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
 function stepState(n){
@@ -845,20 +865,44 @@ function mountSummary(step, res, st){
   $('#main').prepend(bar);
 }
 
+/* 세법 수치가 없는 귀속연도 — 미래 연도는 입력 실수 안내, 지난·올해 연도는 MCP LAW 확인 요청 안내
+   (작성기는 인터넷 없이 열리므로 법령을 직접 조회하지 않는다 → Claude에게 보낼 요청 글을 복사) */
+function rulesAskText(y){
+  return `${y}년 귀속 종합소득세 세법 수치(장부 의무·성실신고 기준금액, 세율, 인적공제·자녀세액공제, 노란우산 한도 등)를 MCP LAW로 현시점 기준 확인해서 작성기에 추가해 줘. 조회 기준일은 ${y}.12.31.로 하고 확인 기록을 남겨 줘.`;
+}
+function rulesMissingHtml(y){
+  const now = new Date().getFullYear();
+  if (y > now) return `<section class="panel rules-miss"><h3>${y}년 귀속은 아직 오지 않은 과세기간입니다</h3>
+    <p>지금은 ${now}년이라 ${y}년 귀속 신고는 할 수 없습니다. 귀속연도를 잘못 적으신 것 같습니다.</p>
+    <div class="actions"><button class="primary" data-act="guide">시작 안내에서 귀속연도 고치기</button></div></section>`;
+  return `<section class="panel rules-miss"><h3>${y}년 귀속 세법 수치가 작성기에 아직 없습니다</h3>
+    <p>현시점으로 세법을 확인하시겠습니까? 기준금액·세율·공제 한도는 연도마다 바뀔 수 있어, 법령으로 확인한 값만 씁니다.</p>
+    <p class="hint">이 작성기는 인터넷 없이 열리므로 법령을 직접 조회하지 않습니다. 아래 [확인 요청 글 복사]를 눌러 Claude에게 보내면 MCP LAW로 조문을 확인해 추가합니다.</p>
+    <pre class="ask">${esc(rulesAskText(y))}</pre>
+    <div class="actions"><button class="primary" data-act="copy">확인 요청 글 복사</button><button class="secondary" data-act="guide">시작 안내로</button></div></section>`;
+}
+function wireRulesMissing(el){
+  el.querySelectorAll('[data-act="guide"]').forEach(b => b.onclick = () => { state.current = 0; save(); render(); window.scrollTo(0, 0); });
+  const c = el.querySelector('[data-act="copy"]');
+  if (c) c.onclick = () => {
+    const text = rulesAskText(CASE.taxYear), done = ok => { const t0 = c.textContent; c.textContent = ok ? '복사했어요 ✓' : '복사 실패 — 글을 직접 선택해 주세요'; setTimeout(() => c.textContent = t0, 1500); };
+    const fb = () => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(e){} ta.remove(); done(ok); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => done(true), fb); else fb();
+  };
+}
+
 function render(){
-  const B = CASE.business;
-  $('#caseMeta').innerHTML = `<span>${esc(B.name)} · ${esc(B.owner)}</span><span>${CASE.taxYear}년 귀속</span><span>${esc(B.desc)}</span>`;
+  const I = CASE.info;
+  $('#caseMeta').innerHTML = (I.name || I.owner ? `<span>${esc(I.name || '업체명 미입력')}${I.owner ? ' · ' + esc(I.owner) : ''}</span>` : '<span>업체 정보 미입력</span>')
+    + `<span>${I.year ? I.year + '년 귀속' : '귀속연도 미입력'}</span>` + (I.desc ? `<span>${esc(I.desc)}</span>` : '');
   $('#rulesMeta').innerHTML = RULES ? `세법 수치 확인: ${RULES.verified.on}` : '';
   renderNav();
   const main = $('#main');
-  if (!RULES){
-    main.innerHTML = `<div class="err">${CASE.taxYear}년 귀속 세법 수치(TAX_RULES)가 없습니다. MCP LAW로 조문을 확인한 뒤 TAX_RULES에 추가하세요.</div>`;
-    return;
-  }
   if (state.current === 0){   // 시작 안내 — 0단계 블록이 아직 안 읽혔으면 비워 두고 그 블록의 render()를 기다린다
     if (typeof renderGuide === 'function') renderGuide(main); else main.innerHTML = '';
     return;
   }
+  if (!RULES){ main.innerHTML = rulesMissingHtml(CASE.taxYear); wireRulesMissing(main); return; }
   const step = STEPS.find(s => s.no === state.current);
   const faqN = (CASE.faq?.[step.no] || []).length;
   main.innerHTML = `<div class="step-head"><div class="ttl"><h2>${step.no}단계 · ${esc(step.title)}</h2><p>${esc(step.desc)}</p></div>
@@ -932,9 +976,13 @@ function render(){
   // 다음 단계
   const p4 = document.createElement('div'); p4.className = 'next-bar';
   const next = STEPS.find(s => s.no === step.no + 1);
-  p4.innerHTML = `<span class="hint">${allConfirmed ? `확정한 판단 결과를 ${step.no + 1 <= STEPS.length ? step.no + 1 + '단계로' : ''} 넘깁니다.` : `판단 결과를 모두 확정해야 넘어갈 수 있습니다 (확정 ${nConfirmed} / ${res.cards.length}).`}</span>
-    <button class="primary" id="nextBtn" ${allConfirmed ? '' : 'disabled'}>${next ? `${st.done ? '' : '이 단계 완료 → '}${next.no}단계로` : '완료'}</button>`;
+  const needYear = step.no === 1 && !CASE.info.year;   // 귀속연도 미입력: 1단계는 보이되 2단계로는 못 넘어감
+  const canNext = allConfirmed && !needYear;
+  p4.innerHTML = `<span class="hint">${needYear ? '시작 안내에서 귀속연도를 입력해야 2단계로 넘어갈 수 있습니다.' : allConfirmed ? `확정한 판단 결과를 ${step.no + 1 <= STEPS.length ? step.no + 1 + '단계로' : ''} 넘깁니다.` : `판단 결과를 모두 확정해야 넘어갈 수 있습니다 (확정 ${nConfirmed} / ${res.cards.length}).`}</span>
+    ${needYear ? '<button class="secondary" id="toGuide">귀속연도 입력하러 가기</button>' : ''}
+    <button class="primary" id="nextBtn" ${canNext ? '' : 'disabled'}>${next ? `${st.done ? '' : '이 단계 완료 → '}${next.no}단계로` : '완료'}</button>`;
   main.appendChild(p4);
+  if (needYear) $('#toGuide').onclick = () => { state.current = 0; save(); render(); window.scrollTo(0, 0); };
   $('#nextBtn').onclick = () => {
     st.done = true;
     state.handoff['s' + step.no] = res.handoff;
@@ -967,22 +1015,23 @@ function wireDrop(stepNo){
 // 끌어 놓기 영역 밖에 떨어뜨려도 브라우저가 파일을 열지 않게
 ['dragover','drop'].forEach(e => window.addEventListener(e, ev => ev.preventDefault()));
 
-$('#resetBtn').onclick = () => { if (confirm('진행 상황을 지우고 처음부터 할까요?')){ state = blank(); save(); render(); } };
+$('#resetBtn').onclick = () => { if (confirm('업체 정보와 진행 상황을 모두 지우고 처음부터 할까요?')){ state = blank(); save(); location.reload(); } };   // 다시 읽어 업체 정보·세법 연도도 초기화
 
 render();
 </script>
 
 <!-- ======================================================================
- 0단계 · 시작 안내 — 거래처 요청자료 체크리스트  (1단계 앞, 잠금 없음)
-   - 단계마다 요청 시기가 달라 단계별 구역으로 나눈다. 거래처(대표님)에게 요청하고 받은 자료를 체크한다.
-   - 상태: ☑ 받음 / ☐ 요청 / － 해당없음 (기본 요청). 해당없음은 진행률에서 빠진다.
-   - 체크와 무관하게 1단계는 열린다. 각 단계 [판단] 조건(파일 투입)은 그대로.
-   - REQUESTS: 개인사업자 종소세 공통 요청 목록(엔진 쪽, 사례가 바뀌어도 그대로)
-     CASE.requests: 사례별 ★(지난번 자료가 없어 가정으로 처리한 자료)·기본 해당없음
-   - 상태 저장: state.req[항목id] = {st:'got'|'req'|'na', date, memo} · state.reqStep[단계] = {asked, due}
+ 0단계 · 시작 안내 — 업체 정보 입력 + 거래처 요청자료 체크리스트  (1단계 앞, 잠금 없음)
+   - 업체 정보(업체명·대표자·업태·귀속연도)는 여기서 입력 → state.info. [처음부터] 전까지 유지.
+     과세기간·신고기한은 귀속연도에서 자동(소득세법 제5조 제1항, 제70조 제1항). 귀속연도를 바꾸면 페이지를 다시 읽는다.
+   - 요청자료: 단계마다 요청 시기가 달라 단계별 구역. 기본은 선택 안 함, 요청 / 받음 / 해당없음 중 고른다.
+     전체 = 해당없음 뺀 항목, 남은 것 = 받음도 해당없음도 아닌 것(선택 안 함 + 요청).
+   - REQUESTS: 개인사업자 종소세 공통 요청 목록(사례가 바뀌어도 그대로)
+     CASE.requests: 사례별 ★(지난 사례에서 자료가 없어 가정으로 처리한 자료)
+   - 상태 저장: state.req[항목id] = {st:''|'req'|'got'|'na', date, memo} · state.reqStep[단계] = {asked, due}
 ====================================================================== -->
 <script>
-/* 결과 서식 목록 — 요약 띠의 "결과 서식 N장" 계산용. kind: form 별지서식 · sheet 검토표 · text 글 */
+/* 결과 서식 목록 — "서식 N장" 계산용. kind: form 별지서식 · sheet 검토표 · text 글 */
 const GUIDE = {
   outputs: {
     1: [{ name:'장부 의무 판정 검토표', kind:'sheet' }],
@@ -993,16 +1042,18 @@ const GUIDE = {
     6: [{ name:'서식40 제19쪽', kind:'form' }, { name:'서식40 제3쪽', kind:'form' }, { name:'개인지방소득세 계산표', kind:'sheet' }],
     7: [{ name:'검증표', kind:'sheet' }, { name:'대표님 회신', kind:'text' }]
   },
-  /* 단계별 요청 시기(권장) — y = 신고하는 해(귀속연도 + 1), py = 귀속연도 */
+  /* 단계별 요청 시기(권장) — Y: 신고하는 해 표시, P: 귀속연도 표시 (귀속연도 미입력이면 "다음 해"/"귀속연도") */
   when: {
-    1: (y, py) => ({ t:`${y}년 1월 말 ~ 2월 초`, d:`${py}년 2기 부가세 확정신고(${y}.1.25.) 직후 — 수입금액이 나오는 때`, law:'부가가치세법 제49조 제1항' }),
-    2: (y)     => ({ t:`${y}년 2월 ~ 3월`, d:'장부 결산을 마감한 뒤' }),
-    3: (y)     => ({ t:`${y}년 2월 ~ 3월`, d:'장부 결산을 마감한 뒤 (2단계와 함께 요청해도 됨)' }),
-    4: (y)     => ({ t:`${y}년 3월 ~ 4월`, d:'가족 자료는 모으는 데 시간이 걸리므로 일찍' }),
-    5: (y)     => ({ t:`${y}년 4월`, d:'연금·공제 납입 증명이 확정된 뒤' }),
-    6: (y, py) => ({ t:`${y}년 5월 초`, d:`세액 계산 전 — 중간예납은 ${py}.11.30.까지 낸 금액`, law:'소득세법 제65조 제1항' }),
-    7: (y)     => ({ t:`${y}년 5월 중순`, d:`신고기한(${y}.5.31.) 전 최종 확인`, law:'소득세법 제70조 제1항' })
-  }
+    1: (Y, P) => ({ t:`${Y} 1월 말 ~ 2월 초`, d:`${P} 2기 부가세 확정신고(${Y} 1월 25일) 직후 — 수입금액이 나오는 때`, law:'부가가치세법 제49조 제1항' }),
+    2: (Y)    => ({ t:`${Y} 2월 ~ 3월`, d:'장부 결산을 마감한 뒤' }),
+    3: (Y)    => ({ t:`${Y} 2월 ~ 3월`, d:'장부 결산을 마감한 뒤 (2단계와 함께 요청해도 됨)' }),
+    4: (Y)    => ({ t:`${Y} 3월 ~ 4월`, d:'가족 자료는 모으는 데 시간이 걸리므로 일찍' }),
+    5: (Y)    => ({ t:`${Y} 4월`, d:'연금·공제 납입 증명이 확정된 뒤' }),
+    6: (Y, P) => ({ t:`${Y} 5월 초`, d:`세액 계산 전 — 중간예납은 ${P} 11월 30일까지 낸 금액`, law:'소득세법 제65조 제1항' }),
+    7: (Y)    => ({ t:`${Y} 5월 중순`, d:'신고기한(5월 31일) 전 최종 확인', law:'소득세법 제70조 제1항' })
+  },
+  /* 업태 고르기 목록 — 직접 적어도 됨 */
+  bizTypes: ['음식점업', '한식 음식점업', '음식점업 + 정육 소매', '도매업', '소매업', '도소매업', '제조업', '건설업', '서비스업', '부동산임대업', '정보통신업', '운수업', '교육서비스업', '보건업']
 };
 
 /* 개인사업자 종소세 공통 요청 목록 — from: 받는 곳 · who: 대상 */
@@ -1030,7 +1081,7 @@ const REQUESTS = [
   // 4단계 · 인적공제
   { id:'famList',  step:4, from:'대표님',    cat:'부양가족',    name:'가족 명단 (관계·생년월일·동거 여부·장애 여부)', use:'기본공제·추가공제·자녀세액공제', who:'공통' },
   { id:'famCert',  step:4, from:'대표님',    cat:'부양가족',    name:'가족관계증명서·주민등록등본', use:'관계·동거 확인', who:'공통' },
-  { id:'famInc',   step:4, from:'대표님',    cat:'부양가족',    name:'가족별 연간 소득 종류와 금액', use:'소득 100만원(근로만 있으면 총급여 500만원) 요건 확인', who:'부양가족 있을 때' },
+  { id:'famInc',   step:4, from:'대표님',    cat:'부양가족',    name:'가족별 연간 소득 종류와 금액', use:'부양가족 소득 요건 확인', who:'부양가족 있을 때' },
   { id:'dup',      step:4, from:'대표님',    cat:'부양가족',    name:'다른 가족(형제 등)이 같은 부양가족을 공제받는지', use:'중복공제 방지', who:'부양가족 있을 때' },
   { id:'disabled', step:4, from:'대표님',    cat:'부양가족',    name:'장애인증명서, 한부모·부녀자 요건 자료', use:'추가공제', who:'해당자' },
   // 5단계 · 소득공제
@@ -1051,9 +1102,9 @@ const REQUESTS = [
   { id:'mandate',  step:7, from:'대표님',    cat:'확인',        name:'신고 대리 수임 동의', use:'세무사무실 대리 전자신고', who:'공통' }
 ];
 
-/* 사례별 — ★: 지난번(이 사례)에 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받는다. */
+/* 사례별 — ★: 지난 사례에서 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받는다. */
 CASE.requests = {
-  starLabel: `${CASE.business.name} ${CASE.taxYear}귀속`,
+  starLabel: '실습 예시',
   star: {
     bizreg:   '업종코드·사업자등록번호 칸이 빈칸, 사업장 소재지(수도권 여부)를 몰라 감면율을 가정',
     prior:    '직전 연도 수입금액의 업종별 구성과 자산 매각액 포함 여부를 몰라 가정',
@@ -1065,84 +1116,103 @@ CASE.requests = {
     workers:  '상시근로자 수가 줄지 않았다고 가정',
     finance:  '예금이자 자료가 없어 분리과세로 가정',
     sincere:  '성실사업자 요건 미확인 → 성실사업자 아님으로 봄'
-  },
-  na: []   // 처음부터 해당없음으로 둘 항목 id
+  }
 };
 
 TAX_RULES[2026].law.guide = {
+  term:    '소득세법 제5조 제1항 (과세기간 1월 1일 ~ 12월 31일)',
   filing:  '소득세법 제70조 제1항 · 제3항 (종합소득 과세표준확정신고, 다음 연도 5.1.~5.31.)',
   attach:  '소득세법 제70조 제4항 (신고서에 첨부: 공제 증명서류 · 재무상태표·손익계산서·조정계산서 등)',
   local:   '지방세법 제95조 제1항 (개인지방소득세는 종합소득세 신고기한까지 신고)',
-  verified:[ { law:'소득세법 제65조·제70조', mst:'280405', efYd:'20261231', on:'2026-11-29' },
+  sincere: '소득세법 제70조의2 제2항 (성실신고확인 대상은 6월 30일까지)',
+  holiday: '국세기본법 제5조 제1항 (기한이 토요일·일요일·공휴일이면 다음 날)',
+  verified:[ { law:'소득세법 제5조·제65조·제70조', mst:'280405', efYd:'20261231', on:'2026-11-29' },
              { law:'부가가치세법 제49조', mst:'276117', efYd:'20261231', on:'2026-11-29' } ]
 };
+/* 연도별 세법 수치가 없어도 시작 안내는 열리도록, 근거 조문 문구는 확인된 연도의 것을 쓴다(조문 번호 표시용) */
+const guideLaw = () => (RULES || TAX_RULES[CASE.defaultYear]).law.guide;
 
-const ST = { got:['☑ 받음','got'], req:['☐ 요청','req'], na:['－ 해당없음','na'] };
-function reqOf(id){
-  state.req ||= {};
-  return state.req[id] || { st: (CASE.requests?.na || []).includes(id) ? 'na' : 'req', date:'', memo:'' };
-}
+const ST = { req:'요청', got:'받음', na:'해당없음' };
+function reqOf(id){ state.req ||= {}; return state.req[id] || { st:'', date:'', memo:'' }; }
 function setReq(id, patch){ state.req ||= {}; state.req[id] = { ...reqOf(id), ...patch }; save(); }
 function stepMeta(n){ state.reqStep ||= {}; return state.reqStep[n] || { asked:'', due:'' }; }
 function reqCount(list = REQUESTS){
   const s = list.map(r => reqOf(r.id).st), star = CASE.requests?.star || {};
-  const got = s.filter(x => x === 'got').length, req = s.filter(x => x === 'req').length;
-  return { all: got + req, got, req, rate: got + req ? Math.round(got / (got + req) * 100) : 0,
-           starLeft: list.filter(r => star[r.id] && reqOf(r.id).st === 'req').length };
+  const all = s.filter(x => x !== 'na').length, got = s.filter(x => x === 'got').length, asked = s.filter(x => x === 'req').length;
+  return { all, got, asked, left: all - got, rate: all ? Math.round(got / all * 100) : 0,
+           starLeft: list.filter(r => star[r.id] && !['got', 'na'].includes(reqOf(r.id).st)).length };
 }
 function guideNavLabel(){ const c = reqCount(); return `받음 ${c.got}/${c.all}`; }
+
+/* 신고기한 — 귀속연도 다음 해 5월 31일(주말이면 다음 월요일). 1단계에서 성실신고확인 대상이면 6월 30일. */
 function guideDue(){
-  const h1 = state.handoff.s1, y = CASE.taxYear + 1;
-  return h1 ? h1.dueDate : `${y}-05-31`;
+  const I = CASE.info;
+  if (!I.year) return '';
+  const h1 = state.handoff.s1;
+  return h1 && I.year === CASE.taxYear ? h1.dueDate : fmtDate(dueDate(I.year + 1, 5, 31));
 }
 const todayStr = () => fmtDate(new Date());
 const fmtK = s => s ? s.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (m, a, b, c) => `${a}.${+b}.${+c}.`) : '';
+const whenOf = n => { const y = CASE.info.year; return GUIDE.when[n](y ? `${y + 1}년` : '다음 해', y ? `${y}년` : '귀속연도'); };
 
 function renderGuide(main){
-  const B = CASE.business, G = RULES.law.guide || {}, c = reqCount(), star = CASE.requests?.star || {};
-  const y = CASE.taxYear + 1, py = CASE.taxYear;
-  const faqN = (CASE.faq?.[0] || []).length;
+  const I = CASE.info, G = guideLaw(), c = reqCount(), star = CASE.requests?.star || {};
+  const faqN = (CASE.faq?.[0] || []).length, due = guideDue();
   const nForms = STEPS.reduce((a, s) => a + (GUIDE.outputs[s.no] || []).filter(o => o.kind !== 'text').length, 0);
+  const now = new Date().getFullYear();
+  const yearNote = !I.year ? '' : I.year > now ? `<div class="info-warn">${I.year}년 귀속은 아직 오지 않은 과세기간입니다. 귀속연도를 확인해 주세요.</div>`
+    : !TAX_RULES[I.year] ? `<div class="info-warn">${I.year}년 귀속 세법 수치가 작성기에 아직 없습니다. 1단계를 열면 확인 요청 안내가 나옵니다.</div>` : '';
   let no = 0;
 
   main.innerHTML = `
     <div class="step-summary"><span class="lbl">시작 안내 · 요청자료</span>
-      <span>${esc(B.name)} <b>${CASE.taxYear}년 귀속</b></span>
-      <span>신고기한 <b>${esc(guideDue())}</b></span>
+      <span>${I.name ? esc(I.name) : '업체명 미입력'}</span>
+      <span>${I.year ? `<b>${I.year}년 귀속</b>` : '귀속연도 미입력'}</span>
+      ${due ? `<span>신고기한 <b>${esc(due)}</b></span>` : ''}
       <span>받음 <b>${c.got} / ${c.all}</b></span>
       <span>★ 남은 것 <b>${c.starLeft}</b></span>
       <span class="eq">진행률 <b>${c.rate}%</b></span></div>
 
     <div class="step-head"><div class="ttl"><h2>거래처 요청자료 체크리스트</h2>
-      <p>단계마다 진행하는 시기가 달라 단계별로 나눴습니다. 그 단계 시기에 대표님께 요청하고, 받으면 체크합니다.</p></div>
+      <p>업체 정보를 입력하고, 단계마다 그 시기에 대표님께 요청한 자료와 받은 자료를 체크합니다.</p></div>
       ${faqN ? `<button class="faq-btn" id="faqBtn" title="대표님이 물어보실 만한 질문과 쉬운 답">대표님 예상 질문 <span>${faqN}</span></button>` : ''}</div>
 
     <section class="panel rq-top">
-      <div class="rq-info">
-        <div><span>업체명</span><b>${esc(B.name)}</b> <em>(대표 ${esc(B.owner)} · ${esc(B.desc)})</em></div>
-        <div><span>귀속연도</span><b>${CASE.taxYear}년</b> <em>${esc(B.term)}</em></div>
-        <div><span>신고기한</span><b>${esc(guideDue())}</b> <em>${state.handoff.s1 ? '1단계 판정 결과' : `일반 기한 — 성실신고확인 대상이면 ${y}-06-30 (1단계에서 판정)`}</em></div>
-        <div><span>결과물</span><b>종합소득세 과세표준확정신고 및 납부계산서</b> <em>별지 제40호서식(1) + 조정 명세서 · 개인지방소득세 · 서식 ${nForms}장</em></div>
+      <div class="rq-form">
+        <h3>업체 정보 <span class="cnt">노란 칸에 입력 · [처음부터]를 누르기 전까지 유지됩니다</span></h3>
+        <label><span>업체명</span><input id="inName" value="${esc(I.name)}" placeholder="예) ○○식당"></label>
+        <label><span>대표자</span><input id="inOwner" value="${esc(I.owner)}" placeholder="예) 홍길동"></label>
+        <label><span>업태</span><input id="inDesc" list="bizTypes" value="${esc(I.desc)}" placeholder="고르거나 직접 입력 — 예) 음식점업">
+          <datalist id="bizTypes">${GUIDE.bizTypes.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
+        <label><span>귀속연도</span><input id="inYear" type="number" min="2000" max="2100" step="1" value="${I.year || ''}" placeholder="예) ${now - 1}" class="year"> <em>년</em></label>
+        <div class="rq-auto"><span>과세기간</span><b>${I.year ? `${I.year}.1.1. ~ ${I.year}.12.31.` : '—'}</b><em>${I.year ? '귀속연도로 자동' : '귀속연도를 입력하면 자동으로 채워집니다'}</em></div>
+        <div class="rq-auto"><span>신고기한</span><b>${due || '—'}</b><em>${!I.year ? '' : state.handoff.s1 && I.year === CASE.taxYear ? '1단계 판정 결과' : `일반 기한 — 성실신고확인 대상이면 ${I.year + 1}-06-30 (1단계에서 판정)`}</em></div>
+        ${yearNote}
+        <div class="rq-sample"><button class="secondary sm" id="fillSample" title="${esc(CASE.sample.name)} · ${esc(CASE.sample.owner)} · ${esc(CASE.sample.desc)} · ${CASE.sample.year}년">실습 예시로 채우기</button><span class="hint">수업용 실습 사례의 업체 정보를 채웁니다</span></div>
       </div>
-      <div class="rq-stat">
-        <div><span>전체 항목</span><b>${c.all}</b></div>
-        <div class="got"><span>받음</span><b>${c.got}</b></div>
-        <div class="req"><span>남은 것</span><b>${c.req}</b></div>
-        <div><span>진행률</span><b>${c.rate}%</b><i style="--p:${c.rate}%"></i></div>
-        <div class="star"><span>★ 남은 것</span><b>${c.starLeft}</b></div>
+      <div class="rq-right">
+        <div class="rq-stat">
+          <div><span>전체 항목</span><b>${c.all}</b></div>
+          <div class="ask"><span>요청함</span><b>${c.asked}</b></div>
+          <div class="got"><span>받음</span><b>${c.got}</b></div>
+          <div class="req"><span>남은 것</span><b>${c.left}</b></div>
+          <div><span>진행률</span><b>${c.rate}%</b><i style="--p:${c.rate}%"></i></div>
+          <div class="star"><span>★ 남은 것</span><b>${c.starLeft}</b></div>
+        </div>
+        <div class="rq-result"><span>결과물</span><b>종합소득세 과세표준확정신고 및 납부계산서</b><em>별지 제40호서식(1) + 조정 명세서 · 개인지방소득세 · 서식 ${nForms}장</em></div>
       </div>
       <ul class="rq-how">
-        <li>확인 칸에서 <b>☑ 받음 / ☐ 요청 / － 해당없음</b> 중 고릅니다. 받음을 고르면 받은 날짜가 오늘로 채워집니다(고칠 수 있음).</li>
-        <li><b>★</b> = 지난번(${esc(CASE.requests?.starLabel || '')})에 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받습니다. ★에 마우스를 올리면 이유가 보입니다.</li>
-        <li>해당없음은 진행률 계산에서 빠집니다. <b>다 받지 않아도 1단계를 시작할 수 있습니다.</b></li>
-        <li>단계마다 [요청 글 복사]로 남은 자료를 카톡에 붙여 넣고, [이 단계 요청서 인쇄]로 A4 한 장을 뽑을 수 있습니다.</li>
+        <li>확인 칸에서 <b>요청 / 받음 / 해당없음</b> 중 하나를 고릅니다. 다시 누르면 선택이 풀립니다. 받음을 고르면 받은 날짜가 오늘로 채워집니다(고칠 수 있음).</li>
+        <li><b>남은 것</b> = 받음도 해당없음도 아닌 항목(선택 안 함 + 요청). 해당없음은 전체 항목과 진행률에서 빠집니다.</li>
+        <li><b>★</b> = 지난 사례(${esc(CASE.requests?.starLabel || '')})에서 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받습니다. ★에 마우스를 올리면 이유가 보입니다.</li>
+        <li>다 받지 않아도 1단계를 시작할 수 있습니다. 다만 <b>귀속연도를 입력해야 2단계로 넘어갑니다.</b></li>
       </ul>
       <details class="rq-law"><summary>근거 조문</summary>
-        ${esc(G.filing || RULES.law.filing)}<br>${esc(G.attach || '')}<br>${esc(G.local || '')}<br>
+        ${esc(G.term)}<br>${esc(G.filing)}<br>${esc(G.sincere)} · ${esc(G.holiday)}<br>${esc(G.attach)}<br>${esc(G.local)}<br>
         요청 시기: 부가가치세법 제49조 제1항 (부가세 확정신고는 과세기간이 끝난 후 25일 이내) · 소득세법 제65조 제1항 (중간예납 11월 30일까지)
-        <div class="hint">법령 확인: 조회 기준일 ${CASE.taxYear}.12.31. · 확인일 ${esc((G.verified || [])[0]?.on || '')}</div>
+        <div class="hint">법령 확인: 조회 기준일 ${CASE.defaultYear}.12.31. · 확인일 ${esc((G.verified || [])[0]?.on || '')}</div>
       </details>
-      <div class="actions" style="margin-top:12px">
+      <div class="actions" style="margin-top:0">
         <button class="secondary" id="rqPrintAll">전체 요청서 인쇄 (단계별 A4)</button>
         <button class="primary" id="guideStart">${state.steps[1]?.judged || state.steps[1]?.done ? '1단계로' : '1단계 시작'} →</button>
       </div>
@@ -1151,7 +1221,7 @@ function renderGuide(main){
     ${STEPS.map(s => {
       const list = REQUESTS.filter(r => r.step === s.no);
       if (!list.length) return '';
-      const w = GUIDE.when[s.no](y, py), m = stepMeta(s.no), sc = reqCount(list);
+      const w = whenOf(s.no), m = stepMeta(s.no), sc = reqCount(list);
       return `<section class="panel rq-step" data-step="${s.no}">
         <div class="rq-sh">
           <span class="rq-no">${s.no}</span>
@@ -1167,11 +1237,11 @@ function renderGuide(main){
           <button class="secondary sm" data-print="${s.no}">이 단계 요청서 인쇄</button>
         </div>
         <div class="rq-tbl-wrap"><table class="rq-tbl">
-          <tr><th style="width:46px">번호</th><th style="width:122px">확인</th><th style="width:78px">받는 곳</th><th>자료 · 설명·용도</th><th style="width:92px">대상</th><th style="width:44px">중요</th><th style="width:132px">받은 날짜</th><th style="width:150px">메모</th></tr>
+          <tr><th style="width:46px">번호</th><th style="width:176px">확인</th><th style="width:78px">받는 곳</th><th>자료 · 설명·용도</th><th style="width:92px">대상</th><th style="width:44px">중요</th><th style="width:132px">받은 날짜</th><th style="width:150px">메모</th></tr>
           ${list.map(r => { const q = reqOf(r.id); no++; return `
-          <tr class="row-${q.st}" data-id="${esc(r.id)}">
+          <tr class="row-${q.st || 'none'}" data-id="${esc(r.id)}">
             <td class="c">${no}</td>
-            <td><div class="seg">${Object.entries(ST).map(([k, [lb]]) => `<button class="${q.st === k ? 'on ' + k : ''}" data-st="${k}" title="${lb}">${lb.split(' ')[0]}</button>`).join('')}</div><div class="seg-l">${ST[q.st][0].split(' ')[1]}</div></td>
+            <td><div class="seg">${Object.entries(ST).map(([k, lb]) => `<button class="${q.st === k ? 'on ' + k : ''}" data-st="${k}" aria-pressed="${q.st === k}">${lb}</button>`).join('')}</div></td>
             <td class="c"><span class="from">${esc(r.from)}</span></td>
             <td><div class="nm"><span class="cat">${esc(r.cat)}</span>${esc(r.name)}</div><div class="use">${esc(r.use)}</div></td>
             <td class="who">${esc(r.who)}</td>
@@ -1184,11 +1254,33 @@ function renderGuide(main){
 
   if (faqN) $('#faqBtn').onclick = () => openFaq({ no:0, title:'거래처 요청자료' });
   const keep = () => { const y0 = window.scrollY; render(); window.scrollTo(0, y0); };
+
+  // 업체 정보 — 글자는 입력이 끝나면(change) 저장, 귀속연도는 세법 수치가 바뀌므로 다시 읽기
+  const saveInfo = patch => { state.info = { ...(state.info || {}), ...patch }; applyInfo(state.info); save(); };
+  [['inName','name'], ['inOwner','owner'], ['inDesc','desc']].forEach(([id, k]) =>
+    $('#' + id).onchange = e => { saveInfo({ [k]: e.target.value.trim() }); keep(); });
+  $('#inYear').onchange = e => {
+    const v = e.target.value.trim(), y = v ? Math.trunc(+v) : '';
+    if (v && !(y >= 2000 && y <= 2100)){ alert('귀속연도는 2000~2100 사이 숫자로 적어 주세요.'); e.target.value = I.year || ''; return; }
+    if ((+y || null) === I.year) return;
+    const started = Object.values(state.steps || {}).some(s => s.judged || s.done);
+    if (started && !confirm('귀속연도를 바꾸면 1~7단계 판단 결과를 지우고 처음부터 다시 판단합니다. 바꿀까요?')){ e.target.value = I.year || ''; return; }
+    if (started){ state.steps = {}; state.handoff = {}; }
+    state.info = { ...(state.info || {}), year: y };
+    save(); location.reload();   // 세법 수치를 새 연도로 다시 읽기
+  };
+  $('#fillSample').onclick = () => {
+    const S = CASE.sample, yearChanged = S.year !== I.year;
+    state.info = { name:S.name, owner:S.owner, desc:S.desc, year:S.year };
+    save();
+    if (yearChanged) location.reload(); else { applyInfo(state.info); keep(); }
+  };
+
   main.querySelectorAll('.rq-tbl tr[data-id]').forEach(tr => {
     const id = tr.dataset.id;
     tr.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
-      const st = b.dataset.st, q = reqOf(id);
-      setReq(id, { st, date: st === 'got' ? (q.date || todayStr()) : st === 'na' ? '' : q.date });
+      const q = reqOf(id), st = q.st === b.dataset.st ? '' : b.dataset.st;   // 같은 걸 다시 누르면 선택 해제
+      setReq(id, { st, date: st === 'got' ? (q.date || todayStr()) : st === 'na' || st === '' ? '' : q.date });
       keep();
     });
     tr.querySelector('[data-f="date"]').onchange = e => { setReq(id, { date: e.target.value, ...(e.target.value ? { st:'got' } : {}) }); keep(); };
@@ -1200,21 +1292,20 @@ function renderGuide(main){
       state.reqStep ||= {}; state.reqStep[n] = { ...stepMeta(n), [inp.dataset.meta]: inp.value }; save();
     });
   });
+  const fileBase = () => `${I.name || '업체'}_${I.year ? I.year + '귀속_' : ''}`;
   main.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyPlain(requestText(+b.dataset.copy), b));
-  main.querySelectorAll('[data-print]').forEach(b => b.onclick = () => {
-    const n = +b.dataset.print;
-    printPages([requestPage(n)], `${B.name}_${CASE.taxYear}귀속_${n}단계_요청자료`);
-  });
-  $('#rqPrintAll').onclick = () => printPages(STEPS.filter(s => REQUESTS.some(r => r.step === s.no)).map(s => requestPage(s.no)), `${B.name}_${CASE.taxYear}귀속_요청자료_전체`);
+  main.querySelectorAll('[data-print]').forEach(b => b.onclick = () => printPages([requestPage(+b.dataset.print)], `${fileBase()}${b.dataset.print}단계_요청자료`));
+  $('#rqPrintAll').onclick = () => printPages(STEPS.filter(s => REQUESTS.some(r => r.step === s.no)).map(s => requestPage(s.no)), `${fileBase()}요청자료_전체`);
   $('#guideStart').onclick = () => { state.current = 1; save(); render(); window.scrollTo(0, 0); };
 }
 
-/* 대표님께 보낼 요청 글 — 그 단계에서 받는 곳이 대표님이고 아직 '요청' 상태인 자료만 (세법 용어인 설명·용도는 넣지 않음) */
+/* 대표님께 보낼 요청 글 — 받는 곳이 대표님이고 아직 받음·해당없음이 아닌 자료만 (세법 용어인 설명·용도는 넣지 않음) */
 function requestText(n){
-  const m = stepMeta(n), star = CASE.requests?.star || {}, O = CASE.business.owner;
-  const left = REQUESTS.filter(r => r.step === n && r.from === '대표님' && reqOf(r.id).st === 'req');
-  if (!left.length) return `${O} 대표님, 이번에 부탁드릴 자료는 모두 받았습니다. 감사합니다.`;
-  return [`${O} 대표님, ${CASE.taxYear}년 귀속 종합소득세 신고 준비 중입니다.`,
+  const m = stepMeta(n), star = CASE.requests?.star || {}, I = CASE.info;
+  const who = `${I.owner ? I.owner + ' ' : ''}대표님`;
+  const left = REQUESTS.filter(r => r.step === n && r.from === '대표님' && !['got', 'na'].includes(reqOf(r.id).st));
+  if (!left.length) return `${who}, 이번에 부탁드릴 자료는 모두 받았습니다. 감사합니다.`;
+  return [`${who}, ${I.year ? I.year + '년 귀속 ' : ''}종합소득세 신고 준비 중입니다.`,
     `아래 자료를 부탁드립니다${m.due ? ` (${fmtK(m.due)}까지)` : ''}.`, '',
     ...left.map((r, i) => `${i + 1}. ${r.name}${star[r.id] ? ' ★꼭 부탁드려요' : ''}`), '',
     '해당 없는 자료는 "없음"이라고만 알려 주셔도 됩니다. 감사합니다.'].join('\n');
@@ -1225,37 +1316,34 @@ function copyPlain(text, btn){
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => done(true), fb); else fb();
 }
 
-/* 단계별 요청서 A4 (별지서식 없음 → 표) */
+/* 단계별 요청서 A4 (별지서식 없음 → 표) — 진행률·기호 설명은 넣지 않는다 */
 function requestPage(n){
-  const B = CASE.business, s = STEPS.find(x => x.no === n), m = stepMeta(n), star = CASE.requests?.star || {};
-  const w = GUIDE.when[n](CASE.taxYear + 1, CASE.taxYear), list = REQUESTS.filter(r => r.step === n), c = reqCount(list);
-  const mark = { got:'☑', req:'☐', na:'－' };
+  const I = CASE.info, s = STEPS.find(x => x.no === n), m = stepMeta(n), star = CASE.requests?.star || {};
+  const w = whenOf(n), list = REQUESTS.filter(r => r.step === n);
   return sheetPage('s0-req-' + n, `
     <h1>요청자료 체크리스트</h1>
-    <div class="sub">${esc(B.name)} (대표 ${esc(B.owner)}) · ${CASE.taxYear}년 귀속 종합소득세 · 신고기한 ${esc(guideDue())}</div>
+    <div class="sub">${esc(I.name || '　　　　')} (대표 ${esc(I.owner || '　　　')}) · ${I.year ? I.year + '년 귀속 ' : ''}종합소득세${guideDue() ? ' · 신고기한 ' + esc(guideDue()) : ''}</div>
     <h2>${n}단계 · ${esc(s.title)}</h2>
     <table>
       <tr><th style="width:16%">요청 시기</th><td colspan="3">${esc(w.t)} — ${esc(w.d)}${w.law ? ` (${esc(w.law)})` : ''}</td></tr>
       <tr><th>요청일</th><td style="width:34%">${esc(fmtK(m.asked)) || '&nbsp;'}</td><th style="width:16%">회신 기한</th><td>${esc(fmtK(m.due)) || '&nbsp;'}</td></tr>
-      <tr><th>진행</th><td colspan="3">받음 ${c.got} / ${c.all} · 남은 것 ${c.req}${c.starLeft ? ` · ★ 남은 것 ${c.starLeft}` : ''}</td></tr>
     </table>
     <h2>자료</h2>
-    <table><tr><th style="width:5%">번호</th><th style="width:6%">확인</th><th style="width:9%">받는 곳</th><th>자료</th><th style="width:27%">설명·용도</th><th style="width:4%">중요</th><th style="width:11%">받은 날짜</th><th style="width:14%">메모</th></tr>
-      ${list.map((r, i) => { const q = reqOf(r.id); return `<tr><td class="c">${i + 1}</td><td class="c">${mark[q.st]}</td><td class="c">${esc(r.from)}</td><td>${esc(r.name)}<br><span style="color:#555">대상: ${esc(r.who)}</span></td><td>${esc(r.use)}</td><td class="c">${star[r.id] ? '★' : ''}</td><td class="c">${esc(fmtK(q.date))}</td><td>${esc(q.memo)}</td></tr>`; }).join('')}
+    <table><tr><th style="width:5%">번호</th><th style="width:8%">확인</th><th style="width:9%">받는 곳</th><th>자료</th><th style="width:26%">설명·용도</th><th style="width:4%">중요</th><th style="width:11%">받은 날짜</th><th style="width:13%">메모</th></tr>
+      ${list.map((r, i) => { const q = reqOf(r.id); return `<tr><td class="c">${i + 1}</td><td class="c">${q.st ? ST[q.st] : ''}</td><td class="c">${esc(r.from)}</td><td>${esc(r.name)}<br><span style="color:#555">대상: ${esc(r.who)}</span></td><td>${esc(r.use)}</td><td class="c">${star[r.id] ? '★' : ''}</td><td class="c">${esc(fmtK(q.date))}</td><td>${esc(q.memo)}</td></tr>`; }).join('')}
     </table>
-    <div class="sub" style="text-align:left;margin-top:3mm">☑ 받음 · ☐ 요청 · － 해당없음 · ★ 지난번(${esc(CASE.requests?.starLabel || '')})에 자료가 없어 가정으로 처리한 자료 — 꼭 받을 것</div>
     <div class="foot"><span>${esc(CASE.office)}</span><span>${n}단계</span></div>`);
 }
 
 CASE.faq[0] = [
   { q:'제가 뭘 준비해 드리면 돼요?',
     a:'단계마다 필요한 때에 맞춰 목록으로 부탁드릴게요. 장부·부가세 자료는 기장 담당자가 갖고 있고, 대표님께는 사업자등록증, 작년 신고서, 가족 관련 자료, 카드 사용 표시 정도를 부탁드려요.',
-    tip:'별표(★)가 붙은 자료는 작년에 없어서 짐작으로 처리했던 것이라 이번엔 꼭 받고 싶어요.' },
+    tip:'별표(★)가 붙은 자료는 예전에 없어서 짐작으로 처리했던 것이라 이번엔 꼭 받고 싶어요.' },
   { q:'왜 한꺼번에 안 받고 나눠서 받아요?',
     a:'자료가 나오는 시기가 달라서예요. 매출 자료는 1월 말 부가세 신고가 끝나야 나오고, 가족·공제 자료는 4월쯤 모으면 돼요.',
     tip:'한 번에 다 주셔도 괜찮아요. 받은 건 바로 체크해 둘게요.' },
   { q:'언제까지 신고해야 해요?',
-    a:'보통 내년 5월 31일까지예요. 매출이 아주 큰 사업자는 6월 30일까지인데, 해당되는지는 첫 단계에서 확인해 드려요.',
+    a:'보통 다음 해 5월 31일까지예요. 매출이 아주 큰 사업자는 6월 30일까지인데, 해당되는지는 첫 단계에서 확인해 드려요.',
     tip:'기한 날이 주말이면 그다음 월요일까지예요.' },
   { q:'자료가 다 없으면 시작을 못 하나요?',
     a:'아니요, 바로 시작할 수 있어요. 없는 자료는 짐작으로 처리하고 표시해 두었다가, 받으면 고쳐요.' }
@@ -1266,21 +1354,31 @@ render();
 .step-item.guide .num{background:#fff3df;color:#a15c00;font-style:italic;font-family:Georgia,serif}
 .step-item.guide.active .num{background:#a15c00;color:#fff}
 .step-item.guide{margin-bottom:8px;border-bottom:1px dashed var(--line);border-radius:8px 8px 0 0}
-.rq-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px 18px}
-.rq-info{display:flex;flex-direction:column;gap:6px;font-size:13px}
-.rq-info>div{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
-.rq-info span{flex:none;width:64px;color:var(--sub);font-size:12px;font-weight:700}
-.rq-info em{font-style:normal;color:var(--sub);font-size:12px}
-.rq-stat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-self:start}
+.rq-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 18px}
+.rq-form h3{margin:0 0 10px;font-size:15px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rq-form h3 .cnt{font-size:12px;color:var(--sub);font-weight:400}
+.rq-form label,.rq-auto{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:13px}
+.rq-form label>span,.rq-auto>span{flex:none;width:64px;color:var(--sub);font-size:12px;font-weight:700}
+.rq-form input{flex:1;min-width:0;font:inherit;font-size:13.5px;border:1px solid #e2cf7d;border-radius:6px;padding:6px 9px;background:#fffbea}
+.rq-form input.year{flex:none;width:110px}
+.rq-form label em,.rq-auto em{font-style:normal;color:var(--sub);font-size:12px}
+.rq-auto b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.info-warn{background:var(--warn-weak);color:var(--warn);border:1px solid #f0c98a;border-radius:8px;padding:7px 10px;font-size:12.5px;margin:4px 0 8px}
+.rq-sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.rq-right{display:flex;flex-direction:column;gap:10px}
+.rq-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .rq-stat>div{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fbfcfe;position:relative;overflow:hidden}
 .rq-stat span{display:block;font-size:11px;color:var(--sub);font-weight:700}
 .rq-stat b{font-size:19px;font-variant-numeric:tabular-nums}
-.rq-stat .got b{color:var(--ok)} .rq-stat .req b{color:var(--warn)} .rq-stat .star b{color:#a15c00}
+.rq-stat .ask b{color:var(--accent)} .rq-stat .got b{color:var(--ok)} .rq-stat .req b{color:var(--warn)} .rq-stat .star b{color:#a15c00}
 .rq-stat i{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:var(--ok)}
+.rq-result{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.rq-result span{font-size:11px;color:var(--sub);font-weight:700}
+.rq-result em{font-style:normal;font-size:12px;color:var(--sub)}
 .rq-how{grid-column:1/-1;margin:0;padding:10px 14px 10px 28px;background:#fffbea;border:1px solid #f0e2a8;border-radius:8px;font-size:12.5px;line-height:1.7}
 .rq-law{grid-column:1/-1;font-size:12.5px;background:#f6f8fb;border-left:3px solid var(--accent);padding:6px 10px;border-radius:0 6px 6px 0}
 .rq-law summary{cursor:pointer;font-weight:700;font-size:12px}
-.rq-top .actions{grid-column:1/-1;justify-content:flex-end;margin-top:0!important}
+.rq-top .actions{grid-column:1/-1;justify-content:flex-end}
 .rq-sh{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .rq-no{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--accent);color:#fff}
 .rq-st{flex:1;min-width:220px}
@@ -1296,7 +1394,7 @@ render();
 .rq-meta .sp{flex:1}
 button.secondary.sm{padding:5px 11px;font-size:12.5px}
 .rq-tbl-wrap{overflow-x:auto}
-.rq-tbl{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
+.rq-tbl{width:100%;min-width:860px;border-collapse:collapse;font-size:13px}
 .rq-tbl th{white-space:nowrap;background:#f3f5f9;color:var(--sub);font-size:12px;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .rq-tbl td{padding:7px 8px;border-bottom:1px solid #eef1f5;vertical-align:middle}
 .rq-tbl td.c{text-align:center}
@@ -1307,18 +1405,18 @@ button.secondary.sm{padding:5px 11px;font-size:12.5px}
 .rq-tbl .from{font-size:12px;white-space:nowrap}
 .rq-tbl .star{color:#d08a00;font-size:16px;cursor:help}
 .rq-tbl input{width:100%;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fffbea}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.seg button{font:inherit;font-size:14px;width:32px;height:26px;border:0;background:#fff;color:var(--sub);cursor:pointer;border-left:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-size:12px;padding:4px 9px;border:0;background:#fff;color:var(--sub);cursor:pointer;border-left:1px solid var(--line);white-space:nowrap}
 .seg button:first-child{border-left:0}
-.seg button.on.got{background:var(--ok);color:#fff}
-.seg button.on.req{background:#fff3df;color:#a15c00}
-.seg button.on.na{background:#d9dee7;color:#5b6476}
-.seg-l{font-size:11px;color:var(--sub);margin-top:2px}
+.seg button:hover{background:#f3f5f9}
+.seg button.on.req{background:var(--accent);color:#fff;font-weight:700}
+.seg button.on.got{background:var(--ok);color:#fff;font-weight:700}
+.seg button.on.na{background:#8a93a3;color:#fff;font-weight:700}
+.rq-tbl tr.row-req td{background:#f4f8fe}
 .rq-tbl tr.row-got td{background:#f1f9f4}
-.rq-tbl tr.row-got .seg-l{color:var(--ok);font-weight:700}
 .rq-tbl tr.row-na td{background:#f6f7f9;color:#9aa1ad}
 .rq-tbl tr.row-na .nm{text-decoration:line-through;color:#9aa1ad}
-@media (max-width:820px){ .rq-top{grid-template-columns:minmax(0,1fr)} .rq-stat{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:820px){ .rq-top{grid-template-columns:minmax(0,1fr)} }
 </style>
 
 <!-- ======================================================================
