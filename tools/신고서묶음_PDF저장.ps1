@@ -36,7 +36,7 @@ $auto = @"
     .forEach(id => { const b = document.querySelector('button.confirm[data-card="' + id + '"]'); if (b && !b.disabled) b.click(); });
   for (const s of STEPS){
     const st = stepState(s.no);
-    CASE.docs.filter(d => d.step === s.no).forEach(d => { st.docs[d.id] = d.label; });
+    CASE.docs.filter(d => d.step === s.no && d.sample !== false).forEach(d => { st.docs[d.id] = docLabel(d.id); });
     state.current = s.no; render();
     const j = document.querySelector('#judgeBtn'); if (j && !j.disabled) j.click();
     okAll();

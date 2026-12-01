@@ -14,7 +14,7 @@
 
  ── 0단계 · 시작 안내 = 거래처 요청자료 체크리스트 — 잠금 없음, 넘기는 값 없음 ──
    state.current = 0     시작 안내 화면 (새로 열면 여기부터)
-   state.info            {name, owner, desc, year}  업체 정보(시작 안내에서 입력, [처음부터] 전까지 유지) → applyInfo()가 CASE.business·CASE.taxYear에 반영
+   state.info            {name, owner, desc, year}  업체 정보(시작 안내에서 입력, 업체 저장 칸에 유지) → applyInfo()가 CASE.business·CASE.taxYear에 반영
    state.req[항목id]     {st:''|'req'|'got'|'na', date, memo}  선택 안 함 / 요청 / 받음 / 해당없음
    state.reqStep[단계]   {asked, due}  단계별 요청일·회신 기한
    REQUESTS              공통 요청 목록(단계별) · GUIDE.when[n] 요청 시기
@@ -111,6 +111,69 @@ header.top h1{font-size:17px;margin:0;font-weight:700}
 header.top .meta{font-size:12.5px;opacity:.85;display:flex;gap:14px;flex-wrap:wrap}
 header.top .spacer{flex:1}
 header.top button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+header.top .btns{display:flex;gap:8px;align-items:center}
+header.top button.hl{background:#fff;color:#1f2b40;border-color:#fff;font-weight:700}
+header.top button:disabled{opacity:.45;cursor:not-allowed}
+header.top .saved{font-size:11.5px;opacity:.75;white-space:nowrap}
+header.top .mode{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f0b429;color:#1f2b40}
+header.top .mode.work{background:#5fbf8a}
+.demo-bar{background:var(--warn-weak);border-bottom:1px solid #f1d7a6;color:#6b4300;padding:8px 20px;font-size:13px}
+.demo-bar b{color:#4a2e00}
+.toast{position:fixed;top:64px;right:20px;background:#1f2b40;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:60}
+.slot-tbl{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13px}
+.slot-tbl th,.slot-tbl td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+.slot-tbl th{color:var(--sub);font-weight:600;font-size:12px}
+.slot-tbl td.act{white-space:nowrap;text-align:right}
+.slot-tbl button{font:inherit;font-size:12px;padding:5px 10px}
+.slot-empty{color:var(--sub);padding:14px 0}
+button.danger{font:inherit;border:1px solid var(--bad);color:var(--bad);background:#fff;border-radius:8px;cursor:pointer}
+@media print{.demo-bar,.toast{display:none!important}}
+.b-input{background:#e8f3ff;color:#1d5fa8}
+.sample-warn{background:var(--bad-weak);border:1px solid #f3c2bf;color:#7a1d17;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+.b-sample{background:#fff3df;color:#8a5300}
+.doc-list i.opt{font-style:normal;font-size:11px;color:var(--sub);background:#f1f3f7;border-radius:4px;padding:1px 6px;margin-left:6px}
+.doc-list .rd{font-size:11.5px;color:var(--sub);margin-left:8px;white-space:nowrap}
+.doc-list .rd.ok{color:var(--ok)}
+.doc-list .rd.no{color:var(--warn)}
+.vals{margin-top:14px}
+.vals>summary,.info-box>b{font-size:14px;font-weight:700;margin:0 0 6px}
+.vals>summary{cursor:pointer;padding:4px 0}
+.vals:not([open])>summary{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.vals .cnt,.info-box .cnt{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
+.info-box input.val{width:200px;font:inherit;padding:3px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea}
+.info-box input.val.int{width:90px}
+.val-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.val-tbl th,.val-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
+.val-tbl th{color:var(--sub);font-weight:600;font-size:12px}
+.val-tbl td.lb{white-space:pre}
+.val-tbl td.hint{color:var(--sub);font-size:12px}
+.val-tbl tr.miss td{background:var(--bad-weak)}
+.val-tbl i.req{font-style:normal;font-size:10.5px;color:var(--bad);margin-left:4px}
+.val-tbl input.val{width:170px;font:inherit;padding:4px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea;text-align:right}
+.val-tbl input.val.int{width:70px}
+.val-tbl input.val.text{text-align:left}
+.val-tbl input.val.date{width:150px;text-align:left}
+.val-tbl tr.rows td.lb{white-space:normal;vertical-align:top;width:220px}
+.val-tbl tr.rows .rsrc{margin-top:4px}
+.val-tbl table.sub{border-collapse:collapse;width:100%;font-size:12.5px}
+.val-tbl table.sub th{font-size:11.5px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
+.val-tbl table.sub td{border:0;padding:3px 4px}
+.val-tbl .rc{width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid #e3c36a;border-radius:5px;background:#fffbea}
+.val-tbl .rc.won{text-align:right}
+.val-tbl .rc:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
+.val-tbl input.val:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
+.val-tbl .seg.yn button:disabled{cursor:default}
+button.lnk{border:0;background:none;color:var(--accent);text-decoration:underline;font:inherit;font-size:11.5px;cursor:pointer;padding:0}
+.info-box{margin-top:14px;border:1px solid #f1d7a6;background:var(--warn-weak);border-radius:8px;padding:10px 14px;font-size:13px}
+.info-box.same{border-color:#bfe0cc;background:var(--ok-weak)}
+.info-box.none{color:var(--sub);background:#f6f8fb;border-color:var(--line)}
+.info-box table{border-collapse:collapse;margin-top:4px}
+.info-box td{padding:3px 12px 3px 0}
+.info-box td.lb{color:var(--sub);width:70px}
+.info-box .from{color:var(--sub);font-size:12px}
+.info-box td.ok{color:var(--ok)}
+.info-box td.df{color:var(--warn)}
+button.primary.sm{padding:6px 14px;font-size:13px}
 .layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 52px)}
 nav.steps{background:#fff;border-right:1px solid var(--line);padding:14px 10px}
 nav.steps h2{font-size:12px;color:var(--sub);margin:4px 8px 10px;font-weight:600;letter-spacing:.02em}
@@ -140,7 +203,12 @@ main{padding:20px 28px 60px;max-width:1100px}
 .faq-top>div{flex:1}
 .faq-top h3{margin:2px 0 0;font-size:18px}
 .faq-sub{font-size:12px;color:var(--sub);font-weight:600}
-.faq-close{font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer}
+.faq-close,.faq-copy{font:inherit;font-size:16px;border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none;display:grid;place-items:center;padding:0;color:var(--ink)}
+.faq-copy:hover,.faq-close:hover{background:#f3f5f9}
+.faq-copy.ok{color:var(--ok);border-color:#bfe0cc;background:var(--ok-weak)}
+.faq-copy svg{width:17px;height:17px}
+.faq-box.drag .faq-top{cursor:move;user-select:none}
+.faq-box.moved{position:fixed;margin:0}
 .faq-list{margin:10px 0 0;padding-left:22px}
 .faq-list li{padding:12px 0;border-bottom:1px solid #eef1f5}
 .faq-list li:last-child{border-bottom:0}
@@ -163,6 +231,7 @@ section.panel>h3 .cnt{font-size:12px;color:var(--sub);font-weight:400}
 .doc-list li:last-child{border-bottom:0}
 .doc-list .badge{flex:none}
 .doc-list .name{flex:1}
+.doc-list .kw{margin-left:auto;font-size:11.5px;color:#b3b9c4;white-space:nowrap}
 .doc-list .file{font-size:12px;color:var(--sub);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .doc-list .unknown{color:var(--bad)}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;line-height:1.6;white-space:nowrap}
@@ -350,12 +419,16 @@ const CASE = {
     ]
   },
 
-  // 자료: 파일 이름에 keywords가 모두 들어 있으면 그 자료로 인식한다(내용은 읽지 않음).
+  // 자료: 파일 이름에 keywords가 모두 들어 있으면 그 자료로 인식한다. 내용은 readers 규칙이 있는 PDF만 읽는다(작업 화면).
+  practiceKeywords: ['과제지시서'],   // 실습 파일 이름에만 쓰는 핵심어 — 화면 안내에서는 뺀다
   docs: [
-    { id:'brief',  step:1, label:'과제지시서 (2025년 수입금액)',     keywords:['과제지시서'] },
-    { id:'talk1',  step:1, label:'대표님 카톡 (사업·장부)',           keywords:['카톡','사업'] },
-    { id:'pl',     step:1, label:'2026년 손익계산서 (기장담당 작성)', keywords:['손익계산서'] },
-    { id:'vat',    step:1, label:'2026년 부가세 신고 요약',           keywords:['부가세'] }
+    // 1단계: 판정에 필요한 자료(범용 이름). {Y} = 귀속연도. keywords의 [ ]는 "이 중 하나". 실습 파일 이름(과제지시서)은 이 사례에서만 더한 핵심어.
+    //   optional: 없어도 판단 가능 · orInput: 이 값을 화면에 직접 입력하면 파일 없이도 됨
+    { id:'vat',    step:1, label:'{Y}년 부가세 신고서 (1기·2기, 수정신고 포함)', keywords:[['부가세','부가가치세']] },
+    { id:'pl',     step:1, label:'{Y}년 결산 재무제표 (손익계산서)',            keywords:[['손익계산서','재무제표','결산']] },
+    { id:'brief',  step:1, label:'직전 연도 종합소득세 신고서 (수입금액)',        keywords:[['직전','종합소득세 신고서','종합소득세신고서','과제지시서']], orInput:'priorRevenue' },
+    { id:'bizreg', step:1, label:'사업자등록증 (업체 정보·개업일)',              keywords:[['사업자등록']], optional:true, sample:false },   // sample:false = 실습 예시엔 없는 자료(예시 화면에서 채우지 않음)
+    { id:'talk1',  step:1, label:'대표님 확인 자료 (카톡·메모)',                 keywords:[['카톡','메모']], optional:true }
   ],
 
   // 업종: group = TAX_RULES 업종 구분, source = 부가세 신고의 어느 금액이 이 업종 수입인지
@@ -388,6 +461,78 @@ const CASE = {
       '"3월에 부가세 수정신고한 제로페이 매출은 장부엔 아직 안 넣었어요"',
       '"튀김기 판 건 처분이익으로 잡았대요"'
     ]}
+  },
+
+  /* 자료 내용 읽기 규칙 — 끌어 놓은 PDF의 글자(줄 목록)에서 업체 정보와 판단 값을 찾는다.
+     이 실습 자료 양식(문구)에 맞춘 규칙이라, 양식이 다른 자료(예: 홈택스 신고서 원본)는 규칙을 더하거나 화면에서 입력한다.
+     돌려주는 값: { info:{name, owner, year, desc}, vals:{ 1단계 값 키: 숫자 } } — 못 찾은 것은 비워 둔다.        */
+  readers: {
+    // 04_부가세_신고_요약: "2026년 부가가치세 신고 요약 (소담한상)" · 기별 "과세표준 …원 · 면세수입금액 …원" · "과세표준 중 … 매각 …원 포함"
+    vat: lines => { if (!lines) return {};   // PDF만
+      const T = lines.join(' '), r = { info:{}, vals:{} };
+      const h = /(\d{4})년\s*부가가치세[^()]*\(([^)]+)\)/.exec(T);
+      if (h){ r.info.year = +h[1]; r.info.name = h[2].trim(); }
+      T.split(/(?=[12]기\s*(?:확정|예정))/).forEach(sec => {
+        const p = (/^([12])기/.exec(sec) || [])[1]; if (!p) return;
+        const tb = /과세표준\s+([\d,]+)\s*원/.exec(sec), ex = /면세\s*수입금액\s*([\d,]+)\s*원/.exec(sec);
+        const as = /과세표준\s*중[^\d]*?(?:매각|양도)\s*([\d,]+)\s*원/.exec(sec);
+        if (tb) r.vals[`vat${p}Tax`] = toNum(tb[1]);
+        if (ex) r.vals[`vat${p}Exempt`] = toNum(ex[1]);
+        if (tb) r.vals[`vat${p}Asset`] = as ? toNum(as[1]) : 0;   // 기 자료가 있는데 매각 언급이 없으면 0
+      });
+      return r;
+    },
+    // 02_손익계산서: "제7기 2026.1.1.~2026.12.31. · 소담한상 (대표 한소담)" · 매출액·세부 매출(면세 표시) · 유형자산처분이익 · 당기순손실
+    pl: lines => { if (!lines) return {};   // PDF만
+      const T = lines.join('\n'), r = { info:{}, vals:{} };
+      const t = /제\s*(\d+)\s*기\s*(\d{4})\.\s*1\.\s*1\.?\s*~\s*\d{4}\.\s*12\.\s*31/.exec(T);
+      if (t){ r.vals.plTerm = +t[1]; r.info.year = +t[2]; }
+      const o = /(?:·|\s)\s*([^·(\n]+?)\s*\(\s*대표(?:자)?\s*([^)\s]+)\s*\)/.exec(T);
+      if (o){ r.info.name = o[1].trim(); r.info.owner = o[2].trim(); }
+      const amt = re => { const m = re.exec(T); return m ? toNum(m[1]) : null; };
+      const sales = amt(/매출액\s+(-?[\d,]+)/);
+      if (sales !== null) r.vals.plSales = sales;
+      // 매출액과 매출원가 사이의 세부 매출 줄: "(면세)"가 붙은 줄은 면세, 나머지는 과세
+      const i0 = lines.findIndex(l => /매출액\s+-?[\d,]+/.test(l)), i1 = lines.findIndex((l, i) => i > i0 && /매출원가/.test(l));
+      if (i0 >= 0 && i1 > i0){
+        let tx = 0, exm = 0, any = false;
+        lines.slice(i0 + 1, i1).forEach(l => { const m = /^(.+?)\s+(-?[\d,]+)$/.exec(l); if (!m) return; any = true; (/면세/.test(m[1]) ? (exm += toNum(m[2])) : (tx += toNum(m[2]))); });
+        if (any){ r.vals.plTaxable = tx; r.vals.plExempt = exm; }
+        // 업종: 세부 매출 줄 이름으로 짐작(과세·면세 각 첫 줄) — 화면에서 확인·수정
+        const subs = lines.slice(i0 + 1, i1).map(l => /^(.+?)\s+(-?[\d,]+)$/.exec(l)).filter(Boolean).map(m => m[1].trim());
+        const pickInd = ex => { const lb = subs.find(x => /면세/.test(x) === ex); return lb ? { ...guessIndustry(lb), source: ex ? 'vatExempt' : 'vatTaxable' } : null; };
+        const inds = [pickInd(false), pickInd(true)].filter(Boolean);
+        if (inds.length) r.vals.industries = inds;
+      }
+      const net = /당기순(손실|이익)\s+(-?[\d,]+)/.exec(T);
+      if (net){ const v = toNum(net[2]); r.vals.plNet = net[1] === '손실' ? -Math.abs(v) : v; }
+      const g = amt(/유형자산처분이익[^\n\d-]*([\d,]+)/);
+      if (sales !== null) r.vals.plAssetGain = g || 0;
+      return r;
+    },
+    // 사업자등록증(국세청 양식): "상 호 : …" · "성 명 : …" · "개업연월일 : 2020 년 …" · "업 태 : …"
+    //   실습 자료에 사업자등록증 PDF가 없어 실제 파일로는 시험하지 못함 — 못 찾으면 화면에서 입력
+    bizreg: lines => { if (!lines) return {};   // PDF만
+      const T = lines.join('\n'), r = { info:{}, vals:{} };
+      const pick = re => { const m = re.exec(T); return m ? m[1].trim() : ''; };
+      const name = pick(/상\s*호\s*(?:\(법인명\))?\s*[:：]?\s*([^\n:：]+?)\s*(?:\n|성\s*명|대\s*표)/);
+      const owner = pick(/(?:성\s*명|대\s*표\s*자)\s*(?:\(대표자\))?\s*[:：]?\s*([^\s\n:：]+)/);
+      const desc = pick(/업\s*태\s*[:：]?\s*([^\n:：]+?)\s*(?:\n|종\s*목)/);
+      if (name) r.info.name = name; if (owner) r.info.owner = owner; if (desc) r.info.desc = desc;
+      const open = /개\s*업\s*연\s*월\s*일\s*[:：]?\s*(\d{4})\s*[년.\-]/.exec(T);
+      if (open) r.vals.openYear = +open[1];
+      const no = /(\d{3})\s*-\s*(\d{2})\s*-\s*(\d{5})/.exec(T); if (no) r.vals.bizNo = `${no[1]}-${no[2]}-${no[3]}`;   // 등록번호
+      return r;
+    },
+    // 00_과제지시서: "소담한상(한식당 + 정육 코너, 개인) 한소담 대표가 2026년 귀속 …" · "2025년 수입금액은 580,000,000원"
+    brief: lines => { if (!lines) return {};   // PDF만
+      const T = lines.join(' '), r = { info:{}, vals:{} };
+      const b = /([^\s()]+)\(([^,()]+?)(?:,\s*개인)?\)\s*(\S+?)\s*대표/.exec(T);
+      if (b){ r.info.name = b[1]; r.info.desc = b[2].trim(); r.info.owner = b[3]; }
+      const y = /(\d{4})년\s*귀속/.exec(T); if (y) r.info.year = +y[1];
+      const p = /(\d{4})년\s*수입금액은?\s*([\d,]+)\s*원/.exec(T); if (p){ r.vals.priorRevenue = toNum(p[2]); r.vals.priorYear = +p[1]; }
+      return r;
+    }
   }
 };
 </script>
@@ -411,8 +556,14 @@ const FORMS = {
   <h1>종합소득세 신고서 작성기</h1>
   <div class="meta" id="caseMeta"></div>
   <div class="spacer"></div>
-  <button id="resetBtn" title="저장된 진행 상황을 지우고 처음부터">처음부터</button>
+  <div class="btns">
+    <span class="saved" id="savedAt"></span>
+    <button id="startBtn" class="hl">시작하기</button>
+    <button id="saveBtn">저장하기</button>
+    <button id="resetBtn">처음부터</button>
+  </div>
 </header>
+<div class="demo-bar" id="demoBar" hidden></div>
 <div class="layout">
   <nav class="steps">
     <h2>단계</h2>
@@ -435,9 +586,40 @@ const FORMS = {
 ====================================================================== -->
 <script>
 'use strict';
-const STORE_KEY = 'jongso:' + CASE.id;
+/* ---------- 예시 화면 / 업체별 작업 (저장 칸) ----------
+   - 페이지를 새로 열면 늘 "예시 화면": 실습 사례(CASE.sample)로 1~7단계를 모두 끝낸 상태를 보여 준다.
+     눌러 볼 수 있지만 저장하지 않는다([처음부터] = 예시를 1단계 전부터 다시 눌러 보기).
+   - [시작하기] → 저장한 업체 목록에서 이어서 하기 / 새 업체 시작. 작업 중에는 그 업체 칸에 저절로 저장되고,
+     [저장하기]는 저장 시각을 보여 준다. 업체마다 저장 칸 하나(localStorage 'jongso:slot:<id>', 목록 'jongso:slots').
+   - 지금 보는 화면(예시 / 어느 업체)은 sessionStorage 'jongso:mode'에 둔다 → 같은 탭에서 다시 읽어도 유지, 새로 열면 예시.
+   - 세법 수치(RULES)는 귀속연도에 따라 읽을 때 정해지므로, 화면을 바꿀 때는 페이지를 다시 읽는다.   */
+const OLD_KEY = 'jongso:' + CASE.id;          // 저장 칸을 만들기 전의 저장 위치 — 있으면 한 번 업체 칸으로 옮긴다
+const SLOTS_KEY = 'jongso:slots', MODE_KEY = 'jongso:mode';
+const slotKey = id => 'jongso:slot:' + id;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
+function slotList(){ return Array.isArray(lsGet(SLOTS_KEY)) ? lsGet(SLOTS_KEY) : []; }
+function slotMeta(id, s){
+  const done = Object.keys(s.steps || {}).filter(k => s.steps[k]?.done).map(Number);
+  return { id, name:s.info?.name || '', owner:s.info?.owner || '', year:s.info?.year || '', current:s.current || 0,
+    doneMax: done.length ? Math.max(...done) : 0, savedAt:new Date().toISOString() };
+}
+(function migrateOld(){
+  const old = lsGet(OLD_KEY);
+  if (!old) return;
+  const used = old.info?.name || Object.keys(old.steps || {}).length || Object.keys(old.req || {}).length;
+  if (used){ const id = 'm' + Date.now().toString(36); lsSet(slotKey(id), old); lsSet(SLOTS_KEY, [...slotList(), slotMeta(id, old)]); }
+  try { localStorage.removeItem(OLD_KEY); } catch(e){}
+})();
+const MODE = (() => {
+  let m = ''; try { m = sessionStorage.getItem(MODE_KEY) || ''; } catch(e){}
+  if (m.startsWith('work:') && lsGet(slotKey(m.slice(5)))) return { demo:false, id:m.slice(5) };
+  return { demo:true };
+})();
+const DEMO = MODE.demo;
+function setMode(m){ try { sessionStorage.setItem(MODE_KEY, m); } catch(e){} location.reload(); }
 
-/* ---------- 업체 정보 (시작 안내에서 입력 → state.info, [처음부터] 전까지 유지) ----------
+/* ---------- 업체 정보 (시작 안내에서 입력 → state.info, 업체 저장 칸에 유지) ----------
    입력 전에는 업체명·대표·업태·기간을 비워 둔다. 사례 파일에 적힌 값은 실습 예시(CASE.sample)로만 쓴다.
    귀속연도를 입력하지 않으면 판단은 사례 자료의 연도(CASE.defaultYear)로 하되, 1단계 → 2단계로는 넘어가지 못한다.
    귀속연도를 바꾸면 세법 수치(RULES)가 달라지므로 페이지를 다시 읽는다(renderGuide). */
@@ -451,7 +633,7 @@ function applyInfo(info){
   Object.assign(CASE.business, { name:CASE.info.name, owner:CASE.info.owner, desc:CASE.info.desc, term: y ? `${y}.1.1. ~ ${y}.12.31.` : '' });
   CASE.taxYear = y || CASE.defaultYear;
 }
-applyInfo((() => { try { return (JSON.parse(localStorage.getItem(STORE_KEY)) || {}).info; } catch(e){ return null; } })());
+applyInfo(DEMO ? CASE.sample : (lsGet(slotKey(MODE.id)) || {}).info);
 const RULES = TAX_RULES[CASE.taxYear];
 const PT_W = 595.28, PT_H = 841.89;
 
@@ -460,21 +642,35 @@ const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const won = n => (n < 0 ? '△' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR');
 const sum = a => a.reduce((x, y) => x + y, 0);
-const docLabel = id => (CASE.docs.find(d => d.id === id) || {}).label || id;
+const docLabel = id => String((CASE.docs.find(d => d.id === id) || {}).label || id).replace(/{Y-1}/g, CASE.taxYear - 1).replace(/{Y}/g, CASE.taxYear);   // {Y} = 귀속연도
 const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 function srcBadge(s){
   if (!s) return '';
   if (s.src === '가정') return `<span class="badge b-assume" title="${esc(s.note)}">가정</span>`;
   if (s.src === '자료') return `<span class="badge b-doc" title="${esc(s.note||'')}">자료 · ${esc(docLabel(s.doc))}</span>`;
+  if (s.src === '입력') return `<span class="badge b-input" title="${esc(s.note||'')}">입력</span>`;
+  if (s.src === '예시') return `<span class="badge b-sample" title="실습 예시 값">예시</span>`;
   return `<span class="badge b-calc">계산</span>`;
 }
 
-/* ---------- 상태 (localStorage에 진행 상황 저장) ---------- */
+/* ---------- 상태 (작업 중이면 그 업체 칸에 저절로 저장, 예시 화면은 저장 안 함) ---------- */
 let state = load();
 function blank(){ return { current:0, steps:{}, handoff:{}, req:{}, reqStep:{}, info:{} }; }   // current 0 = 시작 안내(0단계)
-function load(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || blank(); } catch(e){ return blank(); } }
-function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+function demoBlank(){ return { ...blank(), info:{ ...CASE.sample }, demoPending:true }; }    // demoPending: 다 읽은 뒤 1~7단계를 자동으로 끝냄
+function load(){ return DEMO ? demoBlank() : (lsGet(slotKey(MODE.id)) || blank()); }
+let lastSaved = DEMO ? null : (slotList().find(s => s.id === MODE.id) || {}).savedAt;
+function save(){
+  if (DEMO) return false;
+  if (!lsSet(slotKey(MODE.id), state)) return false;
+  const m = slotMeta(MODE.id, state), list = slotList(), i = list.findIndex(s => s.id === MODE.id);
+  if (i >= 0) list[i] = m; else list.push(m);
+  lsSet(SLOTS_KEY, list);
+  lastSaved = m.savedAt; showSaved();
+  return true;
+}
+const hhmm = iso => { const d = new Date(iso); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function showSaved(){ const el = document.getElementById('savedAt'); if (el) el.textContent = DEMO ? '예시는 저장되지 않음' : lastSaved ? `저장됨 ${hhmm(lastSaved)}` : ''; }
 function stepState(n){
   const s = state.steps[n] ||= { docs:{}, unknown:[], judged:false, done:false };
   s.confirmed ||= {};   // 판단 카드별 사용자 확정 { 카드id: true }
@@ -612,6 +808,356 @@ function printPages(pages, fileName){
 }
 
 /* ======================================================================
+   PDF 글자 읽기 (외부 라이브러리 없음 — 브라우저 내장 DecompressionStream)
+     pdfLines(arrayBuffer) → Promise<['한 줄', …]>  (쪽 순서, 위에서 아래)
+   - 글자 정보(ToUnicode)가 들어 있는 PDF만 읽는다. 스캔본·사진은 못 읽음(→ 화면에서 입력).
+   - 같은 높이(y)의 글자 조각은 한 줄로 이어 붙인다(표의 항목명과 금액이 한 줄이 됨).
+====================================================================== */
+async function pdfLines(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const objs = {};
+  const re = /(\d+)\s+\d+\s+obj\b/g; let m;
+  const starts = [];
+  while ((m = re.exec(bin))) starts.push({ n:+m[1], at:m.index + m[0].length });
+  starts.forEach((s, i) => {
+    const end = bin.indexOf('endobj', s.at);
+    let body = bin.slice(s.at, end < 0 ? (starts[i + 1]?.at ?? bin.length) : end);
+    const sm = /stream\r?\n/.exec(body);
+    if (sm){   // 스트림 길이가 숫자로 적혀 있으면 그 길이로 자른다(본문 안의 'endobj' 글자 대비)
+      const dict = body.slice(0, sm.index), len = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
+      const from = s.at + sm.index + sm[0].length;
+      let raw = len ? bin.substr(from, +len[1]) : bin.slice(from, bin.indexOf('endstream', from));
+      if (len && !/^\s*endstream/.test(bin.substr(from + +len[1], 20))) raw = bin.slice(from, bin.indexOf('endstream', from));
+      objs[s.n] = { dict, raw };
+    } else objs[s.n] = { dict:body };
+  });
+  const deref = v => { const r = /^\s*(\d+)\s+\d+\s+R/.exec(v || ''); return r ? (objs[+r[1]]?.dict || '') : v; };
+  const refOf = (dict, key) => { const r = new RegExp('/' + key + '\\s+(\\d+)\\s+\\d+\\s+R').exec(dict); return r ? +r[1] : null; };
+  const a85 = s => {
+    s = s.replace(/\s/g, '').replace(/^<~/, '').replace(/~>.*$/, '');
+    const out = []; let i = 0;
+    while (i < s.length){
+      if (s[i] === 'z'){ out.push(0,0,0,0); i++; continue; }
+      const chunk = s.slice(i, i + 5); i += 5;
+      const pad = 5 - chunk.length, c = chunk + 'u'.repeat(pad);
+      let v = 0; for (const ch of c) v = v * 85 + (ch.charCodeAt(0) - 33);
+      const b = [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255];
+      out.push(...b.slice(0, 4 - pad));
+    }
+    return new Uint8Array(out);
+  };
+  const inflate = async u8 => {
+    for (const fmt of ['deflate', 'deflate-raw']){
+      try {
+        const ds = new DecompressionStream(fmt), w = ds.writable.getWriter();
+        w.write(u8).catch(() => {}); w.close().catch(() => {});
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      } catch(e){}
+    }
+    return new Uint8Array(0);
+  };
+  const cache = {};
+  const streamText = async n => {
+    if (cache[n] !== undefined) return cache[n];
+    const o = objs[n]; if (!o || o.raw === undefined) return cache[n] = '';
+    let u8 = Uint8Array.from(o.raw, c => c.charCodeAt(0));
+    const filters = (/\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(o.dict) || [,''])[1].match(/\w+/g) || [];
+    for (const f of filters){
+      if (f === 'ASCII85Decode') u8 = a85(String.fromCharCode(...u8));
+      else if (f === 'FlateDecode') u8 = await inflate(u8);
+    }
+    let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return cache[n] = t;
+  };
+  const hexStr = h => { h = h.replace(/[^0-9a-fA-F]/g, ''); if (h.length % 2) h += '0'; let s = ''; for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.substr(i, 2), 16)); return s; };
+  const utf16 = h => { let s = ''; for (let i = 0; i + 3 < h.length; i += 4) s += String.fromCharCode(parseInt(h.substr(i, 4), 16)); return s; };
+  // 글꼴의 ToUnicode 표 → { bytes:코드 길이, map:{코드:글자} }
+  const fontCache = {};
+  const fontMap = async fdict => {
+    const tu = refOf(fdict, 'ToUnicode');
+    if (!tu) return null;
+    if (fontCache[tu]) return fontCache[tu];
+    const t = await streamText(tu), map = {};
+    const cs = /begincodespacerange\s*<([0-9a-fA-F]+)>/.exec(t);
+    const nb = cs ? cs[1].length / 2 : 1;
+    for (const blk of t.match(/beginbfchar([\s\S]*?)endbfchar/g) || [])
+      for (const p of blk.matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g)) map[parseInt(p[1], 16)] = utf16(p[2]);
+    for (const blk of t.match(/beginbfrange([\s\S]*?)endbfrange/g) || [])
+      for (const p of blk.matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])/g)){
+        const a = parseInt(p[1], 16), b = parseInt(p[2], 16);
+        if (p[3][0] === '['){ [...p[3].matchAll(/<([0-9a-fA-F]+)>/g)].forEach((d, k) => { map[a + k] = utf16(d[1]); }); }
+        else { const d = p[3].slice(1, -1), base = parseInt(d.slice(-4), 16), pre = utf16(d.slice(0, -4)); for (let c = a; c <= b; c++) map[c] = pre + String.fromCharCode(base + c - a); }
+      }
+    return fontCache[tu] = { bytes:nb, map };
+  };
+  const decode = (s, f) => {
+    if (!f) return s.replace(/[^\x20-\x7e]/g, '');
+    let out = '';
+    for (let i = 0; i + f.bytes <= s.length; i += f.bytes){
+      let c = 0; for (let k = 0; k < f.bytes; k++) c = c * 256 + s.charCodeAt(i + k);
+      out += f.map[c] ?? '';
+    }
+    return out;
+  };
+  // 쪽 목록: /Type /Page (Pages 제외), 자원은 부모(Pages)에서 물려받을 수 있음
+  const pageNums = Object.keys(objs).map(Number).filter(n => /\/Type\s*\/Page(?!s)/.test(objs[n].dict)).sort((a, b) => a - b);
+  const resOf = dict => {
+    for (let d = dict, guard = 0; d && guard < 10; guard++){
+      const r = /\/Resources\s*(\d+\s+\d+\s+R|<<)/.exec(d);
+      if (r) return r[1] === '<<' ? d.slice(r.index) : deref(r[1]);
+      const p = refOf(d, 'Parent'); d = p ? objs[p]?.dict : null;
+    }
+    return '';
+  };
+  const lines = [];
+  for (const pn of pageNums){
+    const pd = objs[pn].dict, res = resOf(pd);
+    const fm = /\/Font\s*(\d+\s+\d+\s+R|<<[^>]*>>)/.exec(res);
+    const fdict = fm ? (fm[1][0] === '<' ? fm[1] : deref(fm[1])) : '';
+    const fonts = {};
+    for (const f of fdict.matchAll(/\/([^\s\/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g)) fonts[f[1]] = await fontMap(objs[+f[2]]?.dict || '');
+    const cm = /\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/.exec(pd);
+    const refs = cm ? [...cm[1].matchAll(/(\d+)\s+\d+\s+R/g)].map(x => +x[1]) : [];
+    let c = ''; for (const r of refs) c += (await streamText(r)) + '\n';
+    // 내용 스트림 읽기
+    const rows = []; let font = null, y = 0, x = 0, cur = null;
+    const put = txt => { if (!txt) return; if (!cur || Math.abs(cur.y - y) > 1.5){ cur = { y, parts:[] }; rows.push(cur); } cur.parts.push({ x, t:txt }); };
+    const ops = []; let i = 0;
+    const isWs = ch => ' \t\r\n\f\0'.includes(ch);
+    while (i < c.length){
+      const ch = c[i];
+      if (isWs(ch)){ i++; continue; }
+      if (ch === '%'){ while (i < c.length && c[i] !== '\n' && c[i] !== '\r') i++; continue; }
+      if (ch === '('){
+        let depth = 1, s = ''; i++;
+        while (i < c.length && depth){
+          const d = c[i];
+          if (d === '\\'){
+            const e = c[i + 1];
+            if (/[0-7]/.test(e)){ const o = /^[0-7]{1,3}/.exec(c.slice(i + 1, i + 4))[0]; s += String.fromCharCode(parseInt(o, 8)); i += 1 + o.length; continue; }
+            s += ({ n:'\n', r:'\r', t:'\t', b:'\b', f:'\f' })[e] ?? (e === '\r' || e === '\n' ? '' : e); i += 2; continue;
+          }
+          if (d === '(') depth++; else if (d === ')'){ depth--; if (!depth){ i++; break; } }
+          s += d; i++;
+        }
+        ops.push({ s }); continue;
+      }
+      if (ch === '<' && c[i + 1] !== '<'){ const e = c.indexOf('>', i); ops.push({ s:hexStr(c.slice(i + 1, e)) }); i = e + 1; continue; }
+      if (ch === '<' || ch === '>'){ i += 2; ops.push({ k:'dict' }); continue; }
+      if (ch === '['){ ops.push({ k:'[' }); i++; continue; }
+      if (ch === ']'){ ops.push({ k:']' }); i++; continue; }
+      let j = i; while (j < c.length && !isWs(c[j]) && !'()<>[]/%'.includes(c[j]) || j === i) j++;
+      const tok = c.slice(i, j); i = j;
+      if (tok[0] === '/'){ ops.push({ n:tok.slice(1) }); continue; }
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(tok)){ ops.push({ v:+tok }); continue; }
+      // 연산자
+      const args = []; while (ops.length && !ops[ops.length - 1].op) args.unshift(ops.pop());
+      const num = k => args[k]?.v ?? 0;
+      if (tok === 'Tf'){ font = fonts[args[0]?.n] || null; }
+      else if (tok === 'Tm'){ x = num(4); y = num(5); }
+      else if (tok === 'Td' || tok === 'TD'){ x += num(0); y += num(1); }
+      else if (tok === 'T*'){ y -= 10; }
+      else if (tok === 'BT'){ x = 0; y = 0; }
+      else if (tok === 'Tj' || tok === "'" || tok === '"'){ if (tok !== 'Tj') y -= 10; const s = args.filter(a => a.s !== undefined).pop(); if (s) put(decode(s.s, font)); }
+      else if (tok === 'TJ'){
+        let t = '';
+        args.forEach(a => { if (a.s !== undefined) t += decode(a.s, font); else if (a.v !== undefined && a.v < -200) t += ' '; });
+        put(t);
+      }
+      ops.push({ op:tok });
+      if (ops.length > 200) ops.splice(0, ops.length - 50);
+    }
+    // 같은 쪽 안에서는 위쪽 줄부터: 보통은 y가 큰 줄이 위, 세로축을 뒤집은 PDF(… 0 0 -d … cm)는 y가 작은 줄이 위
+    const flipped = /[\d.]+\s+0\s+0\s+-[\d.]+\s+[-\d.]+\s+[-\d.]+\s+cm/.test(c);
+    const ordered = rows.slice().sort((a, b) => flipped ? a.y - b.y : b.y - a.y);
+    ordered.forEach(r => lines.push(r.parts.sort((a, b) => a.x - b.x).map(p => p.t).join(' ').replace(/\s+/g, ' ').trim()));
+  }
+  return lines.filter(Boolean);
+}
+/* ======================================================================
+   엑셀(.xlsx) 읽기 (외부 라이브러리 없음 — zip을 직접 풀고 XML을 DOMParser로 읽음)
+     xlsxSheets(arrayBuffer) → Promise<{ 시트이름: [ [A열, B열, …], … ] }>  (값은 화면에 보이는 글자·숫자 그대로)
+   - 공유 문자열·인라인 문자열·숫자·수식 결과값을 읽는다. 날짜 서식 숫자는 날짜 글자로 바꾸지 않는다(대부분 글자로 들어 있음).
+====================================================================== */
+async function xlsxSheets(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error('엑셀(zip) 형식이 아닙니다');
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const files = {}, td = new TextDecoder('utf-8');
+  for (let n = 0; n < count; n++){
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = td.decode(u8.subarray(p + 46, p + 46 + nlen));
+    files[name] = { method, csize, off };
+    p += 46 + nlen + elen + clen;
+  }
+  const read = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+    const data = u8.subarray(start, start + f.csize);
+    if (f.method === 0) return td.decode(data);
+    const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter();
+    w.write(data).catch(() => {}); w.close().catch(() => {});
+    return td.decode(await new Response(ds.readable).arrayBuffer());
+  };
+  const xml = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
+  const ss = [...xml(await read('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+  const rels = {};
+  [...xml(await read('xl/_rels/workbook.xml.rels')).getElementsByTagName('Relationship')].forEach(r => { rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+  const out = {};
+  for (const sh of xml(await read('xl/workbook.xml')).getElementsByTagName('sheet')){
+    const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    let target = rels[rid] || ''; target = target.replace(/^\/?(xl\/)?/, 'xl/');
+    const doc = xml(await read(target)), rows = [];
+    for (const row of doc.getElementsByTagName('row')){
+      const r = +row.getAttribute('r') - 1, cells = [];
+      for (const c of row.getElementsByTagName('c')){
+        const ref = c.getAttribute('r') || '', col = [...ref.replace(/\d/g, '')].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+        const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+        cells[col < 0 ? cells.length : col] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : v;
+      }
+      rows[r >= 0 ? r : rows.length] = [...cells].map(x => x ?? '');
+    }
+    out[sh.getAttribute('name')] = [...rows].map(x => x || []);
+  }
+  return out;
+}
+/* 엑셀 표에서 머리줄(제목 글자)을 찾아 그 아래 줄들을 { 머리글: 값 } 목록으로 — 첫 열이 '합계'인 줄에서 멈춤 */
+function sheetTable(rows, mustHave){
+  const h = rows.findIndex(r => mustHave.every(k => r.some(c => String(c).replace(/\s/g, '').includes(k))));
+  if (h < 0) return [];
+  const head = rows[h].map(c => String(c).replace(/\s/g, ''));
+  const out = [];
+  for (const r of rows.slice(h + 1)){
+    if (!r.length || r.every(c => c === '')) continue;
+    if (/^합\s*계$/.test(String(r[0]).trim())) break;
+    out.push(Object.fromEntries(head.map((k, i) => [k, r[i] ?? ''])));
+  }
+  return out;
+}
+const toNum = s => { if (s == null) return null; const neg = /^[-△▲]/.test(String(s).trim()); const d = String(s).replace(/[^\d]/g, ''); if (!d) return null; return neg ? -+d : +d; };
+
+/* ======================================================================
+   자료에서 읽은 값 (작업 화면)
+   - 끌어 놓은 PDF는 CASE.readers 규칙으로 읽어 state.steps[n].read[자료id] = { file, ok, msg, info, vals } 에 둔다.
+   - 화면에서 고친 값은 state.steps[n].input[키]. 쓰는 값 = 고친 값 > 읽은 값.
+   - 사진(카톡 PNG) 자료처럼 못 읽는 내용은 ask 항목으로 화면에서 묻는다(답하지 않으면 '가정').
+   - 예시 화면은 내용을 읽지 않고 CASE.facts(실습 예시 값)를 그대로 쓴다.
+   STEP_FIELDS[n] = [{ k, label, doc, kind:'won'|'int'|'yn'|'ynu', need, ask, hint }]
+====================================================================== */
+const STEP_FIELDS = {
+  1: [
+    // 업종: 기준금액 구분(시행령 제208조 제5항 가·나·다목)과 수입 구분. 과세·면세 업종은 각각 한 개까지(부가세 과세표준·면세수입금액을 그대로 그 업종 수입으로 봄)
+    { k:'industries', label:'업종', doc:'pl', kind:'rows', need:true, hint:'과세·면세 업종 각 1개까지 · 기준 구분은 업종 이름으로 짐작했으니 확인하세요',
+      check: v => ['vatTaxable','vatExempt'].every(src => v.filter(x => x.source === src).length <= 1),
+      cols:[ { k:'name', label:'업종 이름', type:'text' },
+             { k:'group', label:'기준 구분', type:'select', options:() => Object.entries(RULES?.groups || {}).map(([g, x]) => [g, `${g} — ${x.label.split(',').slice(0, 2).join(',')} 등`]) },
+             { k:'source', label:'수입 구분', type:'select', options:() => [['vatTaxable','과세 (부가세 과세표준)'], ['vatExempt','면세 (면세수입금액)']] },
+             { k:'code', label:'업종코드', type:'text' } ] },   // 업종코드(기준경비율 코드): 서식52(2) ③칸 — 자료에 없으면 빈칸
+    { k:'vat1Tax',     label:'1기 부가세 과세표준',                  doc:'vat', kind:'won', need:true },
+    { k:'vat1Exempt',  label:'1기 면세수입금액',                     doc:'vat', kind:'won', need:true },
+    { k:'vat1Asset',   label:'1기 과세표준 중 사업용 자산 매각액',     doc:'vat', kind:'won', hint:'없으면 0' },
+    { k:'vat2Tax',     label:'2기 부가세 과세표준 (수정신고 반영)',     doc:'vat', kind:'won', need:true },
+    { k:'vat2Exempt',  label:'2기 면세수입금액',                     doc:'vat', kind:'won', need:true },
+    { k:'vat2Asset',   label:'2기 과세표준 중 사업용 자산 매각액',     doc:'vat', kind:'won', hint:'없으면 0' },
+    { k:'plSales',     label:'손익계산서 매출액',                    doc:'pl',  kind:'won', need:true },
+    { k:'plTaxable',   label:'  └ 과세 매출',                        doc:'pl',  kind:'won' },
+    { k:'plExempt',    label:'  └ 면세 매출',                        doc:'pl',  kind:'won' },
+    { k:'plAssetGain', label:'유형자산처분이익',                      doc:'pl',  kind:'won', hint:'없으면 0' },
+    { k:'plNet',       label:'당기순손익 (손실은 −)',                doc:'pl',  kind:'won', need:true },
+    { k:'plTerm',      label:'사업 기수 (제○기)',                     doc:'pl',  kind:'int', hint:'1이면 올해 개업' },
+    { k:'priorRevenue',label:'직전연도 수입금액',                     doc:'brief', kind:'won', need:true, hint:'직전 연도 종합소득세 신고서' },
+    { k:'priorEstimated', label:'직전연도에 추계결정·경정을 받았나요?', doc:'talk1', kind:'yn',  ask:true, hint:'답하지 않으면 "아니오"로 가정' },
+    { k:'priorJoteuk', label:'직전연도에 조세특례(감면·공제)를 받았나요?', doc:'talk1', kind:'ynu', ask:true, hint:'답하지 않으면 "모름"으로 가정' }
+  ]
+};
+/* 단계별 연결 — 2단계부터는 각 단계 블록에서 등록한다.
+   STEP_HOOKS[n] = { sample(): {키: 값}  예시 화면 값,  apply(V)  작업 화면에서 판단이 쓰는 CASE 값을 V(stepValues)로 바꿈 }
+   여러 줄 값(kind:'rows'): v = [{ 열키: 값 }, …], cols = [{ k, label, type:'text'|'won'|'date'|'industry' }]          */
+const STEP_HOOKS = {};
+/* 예시 화면에서 보여 줄 값 = 실습 예시(CASE.facts) */
+function sampleValues(n){
+  if (n !== 1){ const s = STEP_HOOKS[n]?.sample?.() || {}; return Object.fromEntries(Object.entries(s).map(([k, x]) => [k, { v:x, src:'예시' }])); }
+  const F = CASE.facts, P = F.vat.periods, L = F.ledger;
+  const v = { vat1Tax:P[0].taxBase, vat1Exempt:P[0].exempt, vat1Asset:P[0].assetSale || 0, vat2Tax:P[1].taxBase, vat2Exempt:P[1].exempt, vat2Asset:P[1].assetSale || 0,
+    plSales:L.sales, plTaxable:L.foodSales, plExempt:L.meatSales, plAssetGain:L.assetGain || 0, plNet:L.netIncome, plTerm:7,
+    priorRevenue:F.priorRevenue.v, priorEstimated:F.priorEstimated.v, priorJoteuk:F.priorJoteuk.v,
+    industries:SAMPLE_INDUSTRIES.map(i => ({ name:i.name, group:i.group, source:i.source, code:'' })) };
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, { v:x, src:'예시' }]));
+}
+/* 쓰는 값: { 키: { v, src:'자료'|'입력'|'가정'|'예시', doc, file } } */
+function stepValues(n){
+  if (DEMO) return sampleValues(n);
+  const st = stepState(n), out = {};
+  (STEP_FIELDS[n] || []).forEach(f => {
+    const inp = st.input?.[f.k], rd = st.read?.[f.doc];
+    if (inp !== undefined && inp !== '') out[f.k] = { v:inp, src:'입력' };
+    else if (rd?.ok && rd.vals?.[f.k] !== undefined && rd.vals[f.k] !== null) out[f.k] = { v:rd.vals[f.k], src:'자료', doc:f.doc, file:rd.file };
+    else if (f.kind === 'yn') out[f.k] = { v:false, src:'가정' };
+    else if (f.kind === 'ynu') out[f.k] = { v:null, src:'가정' };
+    else if (/없으면 0/.test(f.hint || '') && rd?.ok) out[f.k] = { v:0, src:'자료', doc:f.doc, file:rd.file, note:'자료에 언급 없음 → 0' };
+    else if (f.auto) out[f.k] = { v:f.auto(), src:'계산', note:'앞 단계 값으로 채움' };
+    else if (/없으면 비워/.test(f.hint || '') && rd?.ok) out[f.k] = { v: f.kind === 'rows' ? [] : '', src:'자료', doc:f.doc, file:rd.file, note:'자료에 없음' };
+  });
+  return out;
+}
+function missingValues(n){
+  const V = stepValues(n);
+  return (STEP_FIELDS[n] || []).filter(f => f.need && (V[f.k] === undefined || V[f.k].v === null || V[f.k].v === '' || (f.kind === 'rows' && !V[f.k].v.length) || (f.check && !f.check(V[f.k].v))));
+}
+/* 작업 화면: 1단계 판단이 쓰는 CASE.facts를 읽은 값·입력값으로 바꾼다(예시 화면은 그대로) */
+const SAMPLE_FACTS = JSON.parse(JSON.stringify(CASE.facts)), SAMPLE_INDUSTRIES = JSON.parse(JSON.stringify(CASE.industries));
+/* 업종 이름으로 기준 구분(가·나·다) 짐작 — 시행령 제208조 제5항 각 목 업종 */
+function guessIndustry(label){
+  const t = String(label);
+  const rule = [[/음식|식당|한식|중식|일식|분식|카페|주점|숙박/, '나', '음식점업'], [/제조|건설|운수|창고|정보통신|출판/, '나', '제조·건설 등'],
+    [/정육|육류|소매|도매|판매|상품|농|임업|어업|축산|수산/, '가', '도매 및 소매업'], [/임대|서비스|교육|학원|수리|미용|컨설팅|의료|보건/, '다', '서비스업']];
+  const hit = rule.find(([re]) => re.test(t)) || [null, '가', '그 밖의 사업'];
+  return { name:`${hit[2]} (${t.replace(/\s*\(면세\)/, '')})`, group:hit[1] };
+}
+function applyStepFacts(){
+  if (DEMO) return;
+  // 사업자등록번호: 사업자등록증에서 읽었으면 서식에 찍는다
+  const bn = stepState(1).read?.bizreg?.vals?.bizNo;
+  if (bn && CASE.business) CASE.business.bizNo = { v:bn, src:'자료', doc:'bizreg', note:'사업자등록증' };
+  // 업종 → CASE.industries (키는 수입 구분으로: 과세 tx · 면세 ex)
+  const inds = stepValues(1).industries?.v;
+  if (inds?.length) CASE.industries = inds.map(i => ({ key: i.source === 'vatExempt' ? 'ex' : 'tx', name:i.name || '업종', group:i.group || '가', source:i.source || 'vatTaxable', code:i.code || '',
+    basis:{ src: stepValues(1).industries.src === '입력' ? '입력' : '자료', doc:'pl', note:`업종: ${i.name} · 기준 구분 ${i.group}목` } }));
+  Object.keys(STEP_HOOKS).forEach(n => STEP_HOOKS[n].apply?.(stepValues(+n)));
+  const V = stepValues(1), g = k => V[k]?.v, F = CASE.facts, S = SAMPLE_FACTS;
+  const srcOf = (k, note) => { const x = V[k] || {}; return { src:x.src === '입력' ? '입력' : x.src || '가정', doc:x.doc, note }; };
+  F.vat = { ...S.vat, periods:[
+    { name:'1기', taxBase:g('vat1Tax') ?? 0, exempt:g('vat1Exempt') ?? 0, assetSale:g('vat1Asset') || 0 },
+    { name:'2기', taxBase:g('vat2Tax') ?? 0, exempt:g('vat2Exempt') ?? 0, assetSale:g('vat2Asset') || 0 } ] };
+  F.ledger = { ...S.ledger, sales:g('plSales') ?? 0, foodSales:g('plTaxable') ?? 0, meatSales:g('plExempt') ?? 0, netIncome:g('plNet') ?? 0, assetGain:g('plAssetGain') || 0 };
+  F.priorRevenue = { v:g('priorRevenue') ?? 0, ...srcOf('priorRevenue', `직전연도 수입금액 ${won(g('priorRevenue') || 0)}원`) };
+  F.priorAssetSale = { v:0, src:'가정', note:`${CASE.taxYear - 1}년 수입금액에 사업용 유형자산 양도가액은 들어 있지 않다고 가정` };
+  const term = g('plTerm'), openYear = stepState(1).read?.bizreg?.vals?.openYear;
+  F.newBusiness = !term && openYear ? { v:openYear === CASE.taxYear, src:'자료', doc:'bizreg', note:`사업자등록증 개업연월일 ${openYear}년` } : term ?{ v:term === 1, ...srcOf('plTerm', `손익계산서 "제${term}기"${term === 1 ? ' — 올해 개업' : ` — ${CASE.taxYear}년 신규 개시 아님`}`) }
+                       : { v:false, src:'가정', note:`${CASE.taxYear}년에 새로 개업하지 않았다고 가정 (사업 기수 자료 없음)` };
+  const pe = V.priorEstimated || { v:false, src:'가정' }, pj = V.priorJoteuk || { v:null, src:'가정' };
+  F.priorEstimated = { v:pe.v, src:pe.src, note: pe.src === '가정' ? `${CASE.taxYear - 1}년 귀속 소득세를 추계결정·경정받지 않았다고 가정` : `${CASE.taxYear - 1}년 추계결정·경정: ${pe.v ? '받음' : '안 받음'} (입력)` };
+  F.priorJoteuk = { v:pj.v, src:pj.src, note: pj.src === '가정' ? `${CASE.taxYear - 1}년 조세특례제한법 세액공제·감면 적용 여부는 자료 없음` : `${CASE.taxYear - 1}년 조세특례 적용: ${pj.v === null ? '모름' : pj.v ? '받음' : '안 받음'} (입력)` };
+}
+/* 자료에서 찾은 업체 정보 — 항목마다 처음 찾은 값과 그 자료 (손익계산서 → 부가세 → 과제지시서 순) */
+const INFO_KEYS = [['name','업체명'], ['owner','대표자'], ['desc','업태'], ['year','귀속연도']];
+function foundInfo(){   // { 키: { v, src:'자료'|'입력', doc, file } } — 화면에서 고친 값(state.steps[1].infoInput)이 먼저
+  const st = state.steps?.[1]; if (!st) return {};
+  const out = {}, read = st.read || {};
+  ['bizreg','pl','vat','brief', ...Object.keys(read)].forEach(id => {
+    const r = read[id]; if (!r?.ok) return;
+    INFO_KEYS.forEach(([k]) => { if (out[k] === undefined && r.info?.[k]) out[k] = { v:r.info[k], src:'자료', doc:id, file:r.file }; });
+  });
+  Object.entries(st.infoInput || {}).forEach(([k, v]) => { if (v !== '' && v != null) out[k] = { v, src:'입력', from:out[k] }; });
+  return out;
+}
+
+/* ======================================================================
    단계 정의 — 단계마다 { no, title, desc, judge(), render(result, el) }
    필요한 자료는 CASE.docs 의 step 으로 정한다.
 ====================================================================== */
@@ -690,10 +1236,10 @@ function judgeStep1(){
 
   // 민감도 설명
   const fmtSens = (s, yes, no) => !s ? '' : s.allSame
-    ? `2025년 업종 구성이 어떻든 결론은 같다(${s.over ? yes : no}).`
-    : `음식점 비중이 ${s.minShare}%~${s.maxShare}% 구간이면 결론이 바뀐다(→ ${s.overAtFlip ? yes : no}). 그 밖의 구성에서는 결론 동일.`;
+    ? `${CASE.taxYear - 1}년 업종 구성이 어떻든 결론은 같다(${s.over ? yes : no}).`
+    : `${(CASE.industries[0]?.name || '첫 업종').split(' ')[0]} 비중이 ${s.minShare}%~${s.maxShare}% 구간이면 결론이 바뀐다(→ ${s.overAtFlip ? yes : no}). 그 밖의 구성에서는 결론 동일.`;
 
-  const g = k => RULES.groups[k];
+  const g = k => RULES.groups[k], maxOf = kind => Math.max(...Object.values(RULES.groups).map(x => x[kind]));
   const curRow = c => `${c.name}: ${won(c.amount)}원`;
 
   const cards = [
@@ -703,16 +1249,16 @@ function judgeStep1(){
       v: isDouble ? '복식부기의무자' : '간편장부대상자',
       d: `직전연도(2025년) 수입금액 ${won(priorTotal)}원 → 주업종(${bookConv.main}목 업종) 환산 ${won(bookConv.total)}원, 기준 ${won(bookConv.threshold)}원 ${isDouble ? '이상' : '미만'}. ${fmtSens(bookSens,'복식부기의무자','간편장부대상자')}`,
       law: `${L.book.base}, ${L.book.threshold} (가목 ${won(g('가').book)} · 나목 ${won(g('나').book)} · 다목 ${won(g('다').book)}), ${L.book.mix}`,
-      trap: '장부 의무는 해당연도(2026년)가 아니라 직전연도(2025년) 수입금액으로 정한다. 5.8억 원 전부를 기준이 가장 높은 도소매업(3억)으로 보아도 복식부기의무자다.',
+      trap: `장부 의무는 해당연도(${CASE.taxYear}년)가 아니라 직전연도(${CASE.taxYear - 1}년) 수입금액으로 정한다.${isDouble && priorTotal >= maxOf('book') ? ` ${won(priorTotal)}원 전부를 기준이 가장 높은 업종(${won(maxOf('book'))}원)으로 보아도 복식부기의무자다.` : ''}`,
       srcs: [F.priorRevenue, F.priorAssetSale, F.priorMix ? null : { src:'가정', note:'2025년 업종 구성' }]
     },
     {
       id:'revenue',
       k:'2026년 수입금액 (판정용)',
       v: `${won(curTotal)}<small> 원</small>`,
-      d: `${cur.map(curRow).join(' · ')}<br>부가세 과세표준 ${won(taxBase)}원 − 튀김기 양도가액 ${won(assetSale)}원 = ${won(taxBase - assetSale)}원, 면세수입금액 ${won(exempt)}원`,
+      d: `${cur.map(curRow).join(' · ')}<br>부가세 과세표준 ${won(taxBase)}원 − 사업용 자산 양도가액 ${won(assetSale)}원 = ${won(taxBase - assetSale)}원, 면세수입금액 ${won(exempt)}원`,
       law: L.assetSale,
-      trap: `부가세 2기 과세표준에 중고 튀김기 매각 ${won(assetSale)}원이 들어 있다. 매출이 아니므로 판정용 수입금액에서 뺀다(복식부기의무자라 총수입금액에는 2단계에서 따로 산입). 손익계산서 매출 ${won(F.ledger.sales)}원과는 ${won(curTotal - F.ledger.sales)}원 차이(제로페이 장부 누락 등) → 2단계에서 대사.`,
+      trap: `${assetSale ? `부가세 과세표준에 사업용 자산 매각 ${won(assetSale)}원이 들어 있다. 매출이 아니므로 판정용 수입금액에서 뺀다(복식부기의무자라면 총수입금액에는 2단계에서 따로 산입). ` : ''}손익계산서 매출 ${won(F.ledger.sales)}원과는 ${won(curTotal - F.ledger.sales)}원 차이${curTotal !== F.ledger.sales ? '(장부 누락 매출 등)' : ''} → 2단계에서 대사.`,
       srcs: [{ src:'자료', doc:'vat' }, { src:'자료', doc:'pl' }]
     },
     {
@@ -722,7 +1268,7 @@ function judgeStep1(){
       yes: sincere,
       d: `주업종 ${cur.find(c => c.group === sinConv.main).name} · 환산 수입금액 ${sinConv.parts.map(p => p.group === sinConv.main ? won(p.amount) : `${won(p.amount)} × ${won(g(sinConv.main).sincere)}/${won(g(p.group).sincere)}`).join(' + ')} = <b>${won(sinConv.total)}원</b>, 기준 ${won(sinConv.threshold)}원 ${sincere ? '이상' : '미만'}`,
       law: `${L.sincere.base}, ${L.sincere.threshold} (1호 ${won(g('가').sincere)} · 2호 ${won(g('나').sincere)} · 3호 ${won(g('다').sincere)}), ${L.sincere.mix}`,
-      trap: `성실신고는 직전연도가 아니라 해당연도(2026년) 수입금액으로 본다. 정육을 음식점 기준에 그냥 더하면(단순합계 ${won(sinConv.simple)}원) 기준에 더 가까워 보이지만, 겸영은 주업종 기준으로 환산한다.`,
+      trap: `성실신고는 직전연도가 아니라 해당연도(${CASE.taxYear}년) 수입금액으로 본다.${cur.length > 1 ? ` 업종별 수입을 그냥 더하면(단순합계 ${won(sinConv.simple)}원) 결론이 달라 보일 수 있지만, 겸영은 주업종 기준으로 환산한다.` : ''}`,
       srcs: [{ src:'계산' }]
     },
     {
@@ -732,7 +1278,7 @@ function judgeStep1(){
       yes: external,
       d: `직전연도 수입금액 주업종 환산 ${won(extConv.total)}원, 기준 ${won(extConv.threshold)}원 ${ext1 ? '이상 → 1호 해당' : '미만'}. ${fmtSens(extSens,'대상','대상 아님')} 조정계산서는 조정반 소속 세무사 등이 작성.`,
       law: `${L.external.base}, ${L.external.threshold} (가목 ${won(g('가').external)} · 나목 ${won(g('나').external)} · 다목 ${won(g('다').external)}), ${L.external.mix}; 2호 요건은 ${L.external.other}`,
-      trap: '외부조정 기준도 직전연도 수입금액이다. 2025년 업종 구성을 모르면 도소매 기준(6억)만 보고 "5.8억이라 대상 아님"으로 잘못 판정하기 쉽다 — 주업종이 음식점이면 기준은 3억이다.',
+      trap: `외부조정 기준도 직전연도 수입금액이다. 기준이 가장 높은 업종(${won(maxOf('external'))}원)만 보고 판정하기 쉽다 — 주업종 기준은 ${won(extConv.threshold)}원이다.${F.priorMix ? '' : ` ${CASE.taxYear - 1}년 업종 구성을 모르면 비중에 따라 결론이 바뀌는지 확인한다.`}`,
       srcs: [F.priorRevenue, F.priorMix ? null : { src:'가정', note:'2025년 업종 구성' }]
     },
     {
@@ -741,8 +1287,8 @@ function judgeStep1(){
       v: fmtDate(due),
       d: sincere ? '성실신고확인서 제출 → 6월 30일까지' : '성실신고확인 대상이 아니므로 일반 기한(5월 31일). 결손이어도 신고 의무 있음.',
       law: `${L.filing}; ${L.sincere.due}; ${L.holiday}`,
-      trap: '카톡 "작년에 적자라서 세금은 없겠죠?" — 장부상 당기순손실이어도 신고는 해야 하고, 세무조정(3단계) 후 소득이 생길 수 있다.',
-      srcs: [{ src:'자료', doc:'talk1' }]
+      trap: F.ledger.netIncome < 0 ? '"적자라 세금은 없겠죠?" — 장부상 당기순손실이어도 신고는 해야 하고, 세무조정(3단계) 후 소득이 생길 수 있다.' : '기한을 넘기면 무신고·납부지연 가산세가 붙는다. 결손이어도 신고 의무는 있다.',
+      srcs: DEMO || state.steps[1]?.docs?.talk1 ? [{ src:'자료', doc:'talk1' }] : [{ src:'계산' }]   // 대표님 확인 자료를 넣었을 때만 출처로
     }
   ];
 
@@ -778,7 +1324,7 @@ function renderStep1(res, el){
       ${D.cur.map((c, i) => `<tr><td>${esc(c.name)}</td><td class="c">${c.group}목</td>
         <td class="n">${won(D.prior[i].amount)}${CASE.facts.priorMix ? '' : '<span class="assume"> (가정)</span>'}</td>
         <td class="n">${won(c.amount)}</td>
-        <td>${c.source === 'vatTaxable' ? `부가세 과세표준 ${won(D.taxBase)} − 튀김기 ${won(D.assetSale)}` : `부가세 면세수입금액 합계`}</td></tr>`).join('')}
+        <td>${c.source === 'vatTaxable' ? `부가세 과세표준 ${won(D.taxBase)} − 자산 양도 ${won(D.assetSale)}` : `부가세 면세수입금액 합계`}</td></tr>`).join('')}
       <tr><td><b>합계</b></td><td></td><td class="n"><b>${won(D.priorTotal)}</b></td><td class="n"><b>${won(sum(D.cur.map(c => c.amount)))}</b></td><td>사업용 유형자산 양도가액 제외</td></tr>
     </table>
 
@@ -809,7 +1355,7 @@ function renderStep1(res, el){
     <table><tr><td>${RULES.verified.by} · 확인일 ${RULES.verified.on}<br>${RULES.verified.versions.map(esc).join('<br>')}</td></tr></table>
 
     <div class="sign"><span>작성 : ${esc(CASE.office)}</span><span>검토자 : ______________ (인)</span></div>
-    <div class="foot"><span>자료: ${CASE.docs.filter(d => d.step === 1).map(d => esc(d.label)).join(' · ')}</span><span>1 / 1</span></div>`;
+    <div class="foot"><span>자료: ${CASE.docs.filter(d => d.step === 1 && state.steps[1]?.docs?.[d.id]).map(d => esc(docLabel(d.id))).join(' · ')}</span><span>1 / 1</span></div>`;
   mountForm(el, '검토표 — 장부 의무 · 성실신고확인 · 외부조정', sheetPage('s1-review', html));
 }
 
@@ -833,14 +1379,55 @@ function renderNav(){
   document.querySelectorAll('.step-item').forEach(b => b.onclick = () => { state.current = +b.dataset.step; save(); render(); });
 }
 
+/* 대표님 예상 질문 — 예시 화면은 사례에 적어 둔 글(CASE.faq), 작업 화면은 이 업체의 판단 결과로 만든 글(FAQ_GEN[n](판단 결과)).
+   작업 화면에서 아직 업체 자료로 바꾸지 않은 단계(FAQ_GEN 없음)는 질문을 보여 주지 않는다(실습 사례 금액이 섞이지 않게). */
+const FAQ_GEN = {};
+function faqList(no){
+  if (DEMO) return CASE.faq?.[no] || [];
+  if (no === 0) return (CASE.faq?.[0] || []).map(f => /★/.test(f.tip || '') ? { ...f, tip:'' } : f);
+  const gen = FAQ_GEN[no]; if (!gen) return [];
+  if (!state.steps[no]?.judged) return [{ q:'이 단계 예상 질문은 언제 나와요?', a:'[판단]을 누르면 이 업체의 판단 결과로 질문과 답을 만들어 드려요.' }];
+  try { applyStepFacts(); return gen(STEPS[no - 1].judge()).filter(Boolean); } catch(e){ return []; }
+}
+/* 금액을 말로: 664,000,000 → "6억 6,400만원", 8,075,700 → "807만 5,700원" */
+function wonKo(n){
+  n = Math.round(n || 0); const neg = n < 0; n = Math.abs(n);
+  const eok = Math.floor(n / 1e8), man = Math.floor(n % 1e8 / 1e4), rest = n % 1e4;
+  const parts = [eok ? eok.toLocaleString('ko-KR') + '억' : '', man ? man.toLocaleString('ko-KR') + '만' : '', rest ? rest.toLocaleString('ko-KR') : ''].filter(Boolean);
+  return (neg ? '마이너스 ' : '') + (parts.length ? parts.join(' ') : '0') + '원';
+}
+FAQ_GEN[1] = res => {
+  const h = res.handoff, D = res.detail, Y = CASE.taxYear, main = (CASE.industries.find(i => i.key === h.mainIndustry) || {}).name || '주업종';
+  const mainShort = String(main).split(' (')[0], multi = CASE.industries.length > 1, net = CASE.facts.ledger.netIncome;
+  return [
+    { q:'장부를 꼭 복잡하게 써야 하나요?',
+      a: D.isDouble ? `네. 작년(${Y - 1}년) 매출이 ${wonKo(D.priorTotal)}이라 법에서 정한 기준(${mainShort} ${wonKo(D.bookConv.threshold)})을 넘었어요. 그래서 올해 장부는 돈이 들어오고 나간 것을 양쪽으로 맞춰 적는 "정식 장부(복식부기)"로 써야 해요.`
+                    : `아니요. 작년(${Y - 1}년) 매출이 ${wonKo(D.priorTotal)}이라 기준(${mainShort} ${wonKo(D.bookConv.threshold)})보다 적어요. 들어오고 나간 돈을 날짜순으로 적는 "간편장부"로 써도 돼요.`,
+      tip:'장부 종류는 올해가 아니라 작년 매출로 정해요.' },
+    { q:'세무사한테 한 번 더 확인받아야 하는 "성실신고" 대상인가요?',
+      a: D.sincere ? `네, 대상이에요. 올해 매출을 법에서 정한 방법으로 계산하면 ${wonKo(D.sinConv.total)}이라 기준(${wonKo(D.sinConv.threshold)}) 이상이에요.`
+                   : `아니에요. 매출이 아주 큰 가게(${mainShort} ${wonKo(D.sinConv.threshold)} 이상)만 해당하는데, 올해 매출을 ${multi ? '업종 기준에 맞춰 환산하면' : '계산하면'} ${wonKo(D.sinConv.total)}이라 기준보다 적어요.`,
+      tip: D.sincere ? '그래서 신고기한이 6월 30일로 늘어나고 확인 비용이 따로 들어요.' : '대상이었다면 신고기한이 6월 30일로 늘어나고 확인 비용이 따로 들어요.' },
+    { q:'"외부조정 대상"이라는 건 무슨 뜻이에요?',
+      a: D.external ? `작년 매출이 일정 규모(${mainShort} ${wonKo(D.extConv.threshold)})를 넘어서, 세금 계산 서류를 등록된 세무사가 직접 작성해야 하는 가게라는 뜻이에요. 저희 사무실에서 작성해서 신고하니까 대표님이 따로 준비하실 건 없어요.`
+        : D.isDouble ? `세금 계산 서류를 세무사가 꼭 작성해야 하는 가게인지를 말해요. 작년 매출이 기준(${wonKo(D.extConv.threshold)})보다 적어서 대상이 아니에요.`
+        : '정식 장부를 쓰는 가게만 따지는 거라 대표님 가게는 해당 없어요.' },
+    net < 0 ? { q:'작년에 적자였는데 그래도 신고해야 해요?',
+      a:`네, 장부상 적자(${wonKo(-net)})여도 ${h.dueDate}까지 꼭 신고해야 해요. 그리고 장부상 적자여도 세법으로 다시 계산하면 이익이 나는 경우가 많아요(3단계에서 자세히 설명드려요).` }
+      : { q:'언제까지 신고해야 해요?', a:`${h.dueDate}까지예요. 기한을 넘기면 가산세가 붙어요.` },
+    D.assetSale ? { q:'사업에 쓰던 물건을 판 돈도 매출에 들어가요?',
+      a:`"성실신고 대상인지" 같은 기준을 따질 때는 빼요.${D.isDouble ? ` 하지만 세금을 계산할 때는 사업 수입으로 들어가요. 같은 ${wonKo(D.assetSale)}이 쓰이는 곳마다 다르게 취급되는 거라 헷갈리기 쉬워요.` : ' 간편장부 대상이라 세금 계산에도 넣지 않아요.'}` } : null
+  ];
+};
 /* 대표님 예상 질문 팝업 — CASE.faq[단계번호] = [{ q, a, tip }] (사례마다 쉬운 말로 작성) */
 function openFaq(step){
-  const list = CASE.faq?.[step.no] || [];
+  const list = faqList(step.no);
   const ov = document.createElement('div');
   ov.className = 'faq-overlay';
   ov.innerHTML = `<div class="faq-box" role="dialog" aria-modal="true" aria-label="${step.no}단계 대표님 예상 질문">
-    <div class="faq-top"><div><div class="faq-sub">${step.no}단계 · ${esc(step.title)}</div><h3>대표님 예상 질문 메모</h3></div>
-      <button class="faq-close" aria-label="닫기">✕</button></div>
+    <div class="faq-top" title="제목 줄을 끌어서 옮길 수 있습니다"><div><div class="faq-sub">${step.no}단계 · ${esc(step.title)}</div><h3>대표님 예상 질문 메모</h3></div>
+      <button class="faq-copy" aria-label="질문과 답 복사" title="질문과 답 복사">${ICON_COPY}</button>
+      <button class="faq-close" aria-label="닫기" title="닫기">✕</button></div>
     <ol class="faq-list">${list.map(f => `<li><div class="q">${esc(f.q)}</div><div class="a">${esc(f.a)}</div>${f.tip ? `<div class="tip">${esc(f.tip)}</div>` : ''}</li>`).join('')}</ol>
     <div class="faq-foot">세법 용어 없이 대표님께 그대로 말씀드릴 수 있게 쓴 메모입니다. 금액은 이 작성기의 판단 결과와 같습니다.</div>
   </div>`;
@@ -848,9 +1435,38 @@ function openFaq(step){
   const onKey = e => { if (e.key === 'Escape') close(); };
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   ov.querySelector('.faq-close').onclick = close;
+  // 복사: 질문·답·참고를 글로 (대표님께 보내기 좋게)
+  const cp = ov.querySelector('.faq-copy');
+  cp.onclick = () => {
+    const text = `[${step.no}단계 · ${step.title}] 대표님 예상 질문\n\n` + list.map((f, i) => `${i + 1}. Q. ${f.q}\n   A. ${f.a}${f.tip ? `\n   (참고) ${f.tip}` : ''}`).join('\n\n');
+    const done = ok => { cp.classList.toggle('ok', ok); cp.innerHTML = ok ? ICON_CHECK : ICON_COPY; cp.title = ok ? '복사했어요' : '복사 실패 — 글을 직접 선택해 주세요';
+      setTimeout(() => { cp.classList.remove('ok'); cp.innerHTML = ICON_COPY; cp.title = '질문과 답 복사'; }, 1500); };
+    const fb = () => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(e){} ta.remove(); done(ok); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => done(true), fb); else fb();
+  };
   document.addEventListener('keydown', onKey);
   document.body.appendChild(ov);
+  makeDraggable(ov.querySelector('.faq-box'), ov.querySelector('.faq-top'));
   ov.querySelector('.faq-close').focus();
+}
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+/* 팝업 끌어서 옮기기 — 손잡이(제목 줄)를 누른 채 움직이면 상자가 따라온다. 버튼 위에서는 시작하지 않음. 화면 밖으로는 못 나감 */
+function makeDraggable(box, handle){
+  box.classList.add('drag');
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    box.classList.add('moved'); box.style.width = r.width + 'px'; box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+    try { handle.setPointerCapture(e.pointerId); } catch(err){}
+    const move = ev => {
+      box.style.left = Math.max(0, Math.min(window.innerWidth - box.offsetWidth, ev.clientX - dx)) + 'px';
+      box.style.top = Math.max(0, Math.min(window.innerHeight - 60, ev.clientY - dy)) + 'px';   // 제목 줄은 늘 화면 안에
+    };
+    const up = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    e.preventDefault();
+  });
 }
 
 /* 단계별 요약 띠 — STEPS[n].summary(res) 가 { title, items:[{t, v, eq}] } 를 돌려주면 화면 맨 위에 표시 */
@@ -893,7 +1509,7 @@ function wireRulesMissing(el){
 
 function render(){
   const I = CASE.info;
-  $('#caseMeta').innerHTML = (I.name || I.owner ? `<span>${esc(I.name || '업체명 미입력')}${I.owner ? ' · ' + esc(I.owner) : ''}</span>` : '<span>업체 정보 미입력</span>')
+  $('#caseMeta').innerHTML = `<span class="mode ${DEMO ? '' : 'work'}">${DEMO ? '예시 화면' : '작업 중'}</span>` + (I.name || I.owner ? `<span>${esc(I.name || '업체명 미입력')}${I.owner ? ' · ' + esc(I.owner) : ''}</span>` : '<span>업체 정보 미입력</span>')
     + `<span>${I.year ? I.year + '년 귀속' : '귀속연도 미입력'}</span>` + (I.desc ? `<span>${esc(I.desc)}</span>` : '');
   $('#rulesMeta').innerHTML = RULES ? `세법 수치 확인: ${RULES.verified.on}` : '';
   renderNav();
@@ -903,32 +1519,57 @@ function render(){
     return;
   }
   if (!RULES){ main.innerHTML = rulesMissingHtml(CASE.taxYear); wireRulesMissing(main); return; }
+  applyStepFacts();   // 작업 화면: 판단이 쓰는 값 = 자료에서 읽은 값·입력값
   const step = STEPS.find(s => s.no === state.current);
-  const faqN = (CASE.faq?.[step.no] || []).length;
+  const faqN = faqList(step.no).length;
   main.innerHTML = `<div class="step-head"><div class="ttl"><h2>${step.no}단계 · ${esc(step.title)}</h2><p>${esc(step.desc)}</p></div>
     ${faqN ? `<button class="faq-btn" id="faqBtn" title="대표님이 물어보실 만한 질문과 쉬운 답">대표님 예상 질문 <span>${faqN}</span></button>` : ''}</div>`;
   if (faqN) $('#faqBtn').onclick = () => openFaq(step);
   if (!isUnlocked(step.no)){ main.insertAdjacentHTML('beforeend', `<div class="panel locked-msg">앞 단계를 끝내면 열립니다.</div>`); return; }
   if (!step.judge){ main.insertAdjacentHTML('beforeend', `<section class="panel locked-msg">이 단계는 다음 파트에서 붙입니다.</section>`); return; }
+  // 작업 화면인데 아직 업체 자료로 바꾸지 않은 단계(판단에 쓰는 값 표 없음) — 실습 사례 값으로 판단한다는 것을 분명히
+  if (!DEMO && !STEP_FIELDS[step.no]) main.insertAdjacentHTML('beforeend', `<div class="sample-warn"><b>아직 실습 예시 값으로 판단하는 단계입니다.</b>
+    이 단계는 업체 자료를 읽어 판단하도록 바꾸는 중이라, 지금은 실습 사례(${esc(CASE.sample.name)}) 값으로 계산합니다. 결과를 이 업체 신고에 그대로 쓰지 마세요.</div>`);
 
   const st = stepState(step.no);
   const docs = CASE.docs.filter(d => d.step === step.no);
-  const ready = docs.every(d => st.docs[d.id]);
+  // 필수 자료: 선택(optional)은 빼고, orInput 자료는 그 값을 화면에 입력했으면 파일 없이도 됨
+  const needDoc = d => !d.optional && !(d.orInput && !DEMO && st.input?.[d.orInput] !== undefined);
+  const docsIn = docs.filter(needDoc).every(d => st.docs[d.id]);
+  const coreIn = docs.filter(d => !d.optional && !d.orInput).every(d => st.docs[d.id]);   // 값 표는 꼭 필요한 파일이 들어오면 보임(orInput 값은 표에서 입력)
+  const fields = STEP_FIELDS[step.no];
+  const showVals = fields && coreIn;
+  const missing = showVals ? missingValues(step.no) : [];
+  const ready = docsIn && !missing.length;
+  const waitDocs = docs.filter(d => needDoc(d) && !st.docs[d.id]);
+  const readMsg = d => {   // 자료 목록 옆: 내용을 읽었는지
+    if (DEMO || !fields || !st.docs[d.id]) return '';
+    const r = st.read?.[d.id];
+    if (READING[`${step.no}:${d.id}`]) return '<span class="rd">읽는 중…</span>';
+    if (!r) return CASE.readers?.[d.id] ? '' : `<span class="rd no">${fields.some(f => f.doc === d.id && f.ask) ? '내용은 아래 질문에 답해 주세요' : '내용은 읽지 않음'}</span>`;
+    return r.ok ? `<span class="rd ok">내용 읽음 ✓</span>` : `<span class="rd no" title="${esc(r.msg || '')}">내용을 읽지 못함 — 아래 칸에 입력</span>`;
+  };
 
   // 자료 투입
   const p1 = document.createElement('section'); p1.className = 'panel';
   p1.innerHTML = `<h3>자료 투입 <span class="cnt">${Object.keys(st.docs).filter(k => docs.some(d => d.id === k)).length} / ${docs.length}</span></h3>
     <div class="drop" id="drop">파일을 여기에 끌어 놓거나 <label>파일 선택<input type="file" multiple id="pick"></label><br>
-      <span class="hint">파일 이름의 핵심어로 자료를 알아봅니다. 내용은 읽지 않습니다.</span></div>
+      <span class="hint">${fields && !DEMO ? '파일 이름의 핵심어로 자료를 알아보고, PDF는 내용에서 업체 정보와 금액을 읽습니다.' : '파일 이름의 핵심어로 자료를 알아봅니다.'}</span></div>
     <ul class="doc-list">
       ${docs.map(d => `<li><span class="badge ${st.docs[d.id] ? 'b-in' : 'b-wait'}">${st.docs[d.id] ? '투입됨' : '대기'}</span>
-        <span class="name">${esc(d.label)}</span><span class="file" title="${esc(st.docs[d.id] || '')}">${esc(st.docs[d.id] || '핵심어: ' + d.keywords.join(' + '))}</span></li>`).join('')}
+        <span class="name">${esc(docLabel(d.id))}${d.optional ? ' <i class="opt">선택</i>' : d.orInput ? ' <i class="opt">파일 또는 직접 입력</i>' : ''}</span><span class="file" title="${esc(st.docs[d.id] || '')}">${esc(st.docs[d.id] || '')}</span><span class="kw" title="이런 이름이 들어간 파일을 이 자료로 알아봅니다">${esc(docHint(d))}</span>${readMsg(d)}</li>`).join('')}
       ${st.unknown.map(f => `<li><span class="badge b-unk">인식 못함</span><span class="name unknown">${esc(f)}</span><span class="file">이 단계 자료가 아님</span></li>`).join('')}
     </ul>
-    <div class="actions"><button class="primary" id="judgeBtn" ${ready ? '' : 'disabled'}>판단</button>
-      <span class="hint">${ready ? '필요한 자료가 모두 들어왔습니다.' : '필요한 자료가 모두 들어오면 판단 버튼이 열립니다.'}</span></div>`;
+    ${showVals ? valuesPanelHtml(step.no) : ''}
+    <div class="actions">${DEMO && !docsIn ? '<button class="secondary" id="demoDocs" title="실습 자료 파일을 넣은 것으로 칩니다">예시 자료 넣기</button>' : ''}<button class="primary" id="judgeBtn" ${ready ? '' : 'disabled'}>판단</button>
+      <span class="hint">${ready ? '필요한 자료가 모두 들어왔습니다.'
+        : !coreIn || !fields ? '필요한 자료가 모두 들어오면 판단 버튼이 열립니다.'
+        : missing.length ? `값이 비어 있습니다: ${missing.map(f => f.label.trim()).join(', ')} — 위 표에 입력하면 판단 버튼이 열립니다.`
+        : `아직 안 들어온 자료: ${waitDocs.map(d => docLabel(d.id)).join(', ')} — 파일을 넣거나 값을 표에 직접 입력하세요.`}</span></div>`;
   main.appendChild(p1);
   wireDrop(step.no);
+  if (showVals) wireValuesPanel(p1, step.no);
+  if ($('#demoDocs')) $('#demoDocs').onclick = () => { docs.filter(d => d.sample !== false).forEach(d => { st.docs[d.id] ||= docLabel(d.id); }); render(); };
   $('#judgeBtn').onclick = () => {   // 다시 판단하면 확정을 처음부터
     st.judged = true; st.confirmed = {};
     if (st.done){ st.done = false; delete state.handoff['s' + step.no]; }
@@ -950,7 +1591,7 @@ function render(){
       <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div>
       <div class="d">${c.d}</div>
       <div class="law"><b>근거 조문</b>${esc(c.law)}</div>
-      <div class="trap"><b>함정</b>${esc(c.trap)}</div>
+      <div class="trap"><b>주의</b>${esc(c.trap)}</div>
       <div class="srcs">${(c.srcs || []).filter(Boolean).map(srcBadge).join('')}</div>
       <div class="confirm-row"><span class="cs">${st.confirmed[c.id] ? '✓ 확정됨' : '검토 대기'}</span>
         <button class="confirm" data-card="${esc(c.id)}">${st.confirmed[c.id] ? '확정 취소' : '확정'}</button></div>
@@ -992,18 +1633,174 @@ function render(){
 }
 
 /* 파일 인식: 핵심어가 모두 들어 있는 자료 (NFC 정규화 — 맥에서 온 파일 이름 대비) */
+/* 자료 목록 오른쪽 끝 연회색 안내: 알아보는 파일 이름 핵심어(실습 전용 핵심어 CASE.practiceKeywords는 뺌) */
+function docHint(d){
+  const skip = CASE.practiceKeywords || [];
+  return d.keywords.map(k => [].concat(k).filter(x => !skip.includes(x)).join(' / ')).filter(Boolean).join(' + ');
+}
 function recognize(fileName, stepNo){
   const n = fileName.normalize('NFC');
-  return CASE.docs.find(d => d.step === stepNo && d.keywords.every(k => n.includes(k.normalize('NFC'))));
+  return CASE.docs.find(d => d.step === stepNo && d.keywords.every(k => [].concat(k).some(x => n.includes(x.normalize('NFC')))));
 }
 function addFiles(files, stepNo){
   const st = stepState(stepNo);
   [...files].forEach(f => {
     const d = recognize(f.name, stepNo);
-    if (d){ st.docs[d.id] = f.name; st.unknown = st.unknown.filter(u => u !== f.name); }
+    if (d){ st.docs[d.id] = f.name; st.unknown = st.unknown.filter(u => u !== f.name); readDoc(f, d, stepNo); }
     else if (!st.unknown.includes(f.name)) st.unknown.push(f.name);
   });
   save(); render();
+}
+/* 작업 화면: 읽기 규칙이 있는 자료의 PDF 내용을 읽는다 → st.read[자료id]. 새로 읽으면 이 단계 판단은 다시 */
+const READING = {};   // 읽는 중인 자료(저장하지 않음)
+function readDoc(file, d, stepNo){
+  const reader = CASE.readers?.[d.id];
+  if (DEMO || !reader || !STEP_FIELDS[stepNo]) return;
+  const st = stepState(stepNo);
+  st.read ||= {};
+  const isPdf = /\.pdf$/i.test(file.name), isXlsx = /\.xlsx$/i.test(file.name);
+  if (!isPdf && !isXlsx){ st.read[d.id] = { file:file.name, ok:false, msg:'PDF·엑셀(.xlsx)이 아니라 내용을 읽지 않았습니다' }; return; }
+  READING[`${stepNo}:${d.id}`] = true;
+  // 읽기 규칙: reader(PDF 줄 목록, 엑셀 시트) — PDF면 시트는 null, 엑셀이면 줄 목록은 null
+  file.arrayBuffer().then(async buf => isPdf ? [await pdfLines(buf), null] : [null, await xlsxSheets(buf)]).then(([lines, sheets]) => {
+    const r = reader(lines, sheets) || {};
+    const nVals = Object.keys(r.vals || {}).length, nInfo = Object.keys(r.info || {}).length;
+    st.read[d.id] = { file:file.name, ok: nVals + nInfo > 0, info:r.info || {}, vals:r.vals || {},
+      msg: nVals + nInfo ? '' : isXlsx ? '엑셀에서 찾는 시트·머리글이 없습니다(양식이 다른 자료)' : lines.length ? '글자는 읽었지만 찾는 문구가 없습니다(양식이 다른 자료)' : '글자를 꺼내지 못했습니다(스캔본이거나 글자 정보가 없는 PDF)' };
+  }).catch(e => { st.read[d.id] = { file:file.name, ok:false, msg:'읽기 오류: ' + e.message }; })
+    .finally(() => {
+      delete READING[`${stepNo}:${d.id}`];
+      if (st.judged){ st.judged = false; st.confirmed = {}; if (st.done){ st.done = false; delete state.handoff['s' + stepNo]; } }
+      save(); render();
+    });
+}
+
+/* 자료에서 읽은 값 표 + 자료에서 찾은 업체 정보 */
+const fmtVal = (f, v) => v === undefined || v === null || v === '' ? '' : f.kind === 'won' ? won(v) : String(v);
+function valuesPanelHtml(n){
+  const V = stepValues(n), st = stepState(n);
+  const badge = x => !x ? '<span class="badge b-wait">비어 있음</span>' : x.src === '자료' ? `<span class="badge b-doc" title="${esc(x.file || '')}${x.note ? ' · ' + esc(x.note) : ''}">자료 · ${esc(docLabel(x.doc))}</span>` : srcBadge(x);
+  const cell = f => {
+    const x = V[f.k], dis = DEMO ? 'disabled' : '';
+    if (f.kind === 'yn' || f.kind === 'ynu'){
+      const cur = x?.src === '입력' ? x.v : undefined, opts = [[true,'예'],[false,'아니오'], ...(f.kind === 'ynu' ? [[null,'모름']] : [])];
+      return `<div class="seg yn">${opts.map(([v, lb]) => `<button data-yn="${f.k}" data-v="${v}" class="${DEMO ? (x?.v === v ? 'on got' : '') : cur === v ? 'on got' : ''}" ${dis}>${lb}</button>`).join('')}</div>`;
+    }
+    if (f.kind === 'date') return `<input type="date" class="val date" data-k="${f.k}" value="${esc(x?.v || '')}" ${dis}>`;
+    if (f.kind === 'text') return `<input class="val text" data-k="${f.k}" value="${esc(x?.v ?? '')}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
+    return `<input class="val ${f.kind}" data-k="${f.k}" inputmode="numeric" value="${esc(fmtVal(f, x?.v))}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
+  };
+  // 여러 줄 값: 줄마다 칸을 고치고 [삭제], 아래 [줄 추가]
+  const rowsCell = f => {
+    const list = V[f.k]?.v || [], dis = DEMO ? 'disabled' : '';
+    const inp = (c, r, i) => {
+      const v = r[c.k] ?? '', a = `data-k="${f.k}" data-i="${i}" data-c="${c.k}" ${dis}`;
+      if (c.type === 'industry') return `<select class="rc" ${a}>${CASE.industries.map(ind => `<option value="${esc(ind.key)}" ${ind.key === v ? 'selected' : ''}>${esc(ind.name)}</option>`).join('')}</select>`;
+      if (c.type === 'select') return `<select class="rc" ${a}>${c.options().map(([k, lb]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(lb)}</option>`).join('')}</select>`;
+      if (c.type === 'date') return `<input type="date" class="rc" ${a} value="${esc(v)}">`;
+      if (c.type === 'won') return `<input class="rc won" inputmode="numeric" ${a} value="${esc(v === '' ? '' : won(v))}">`;
+      return `<input class="rc" ${a} value="${esc(v)}">`;
+    };
+    return `<table class="sub"><tr>${f.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>
+      ${list.map((r, i) => `<tr>${f.cols.map(c => `<td>${inp(c, r, i)}</td>`).join('')}<td>${DEMO ? '' : `<button class="lnk" data-delrow="${f.k}" data-i="${i}">삭제</button>`}</td></tr>`).join('')
+        || `<tr><td colspan="${f.cols.length + 1}" class="hint">없음</td></tr>`}
+      </table>${DEMO ? '' : `<button class="lnk" data-addrow="${f.k}">+ 줄 추가</button>`}`;
+  };
+  const undo = f => V[f.k]?.src === '입력' && !DEMO ? ` <button class="lnk" data-undo="${f.k}" title="입력값을 지우고 자료 값으로">되돌리기</button>` : '';
+  const rows = STEP_FIELDS[n].map(f => f.kind === 'rows'
+    ? `<tr class="rows ${f.need && !(V[f.k]?.v || []).length ? 'miss' : ''}"><td class="lb">${esc(f.label)}${f.need ? ' <i class="req">필수</i>' : ''}<div class="rsrc">${badge(V[f.k])}${undo(f)}</div>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''}</td>
+       <td colspan="3">${rowsCell(f)}</td></tr>`
+    : `<tr class="${f.need && !V[f.k] ? 'miss' : ''}"><td class="lb">${esc(f.label)}${f.need ? ' <i class="req">필수</i>' : ''}</td>
+    <td>${cell(f)}</td><td>${badge(V[f.k])}${undo(f)}</td><td class="hint">${esc(f.hint || '')}</td></tr>`).join('');
+  // 판단을 누르면 값 표는 접어 둔다(제목 줄을 누르면 다시 펼침)
+  const judged = stepState(n).judged;
+  return `${n === 1 ? infoBoxHtml() : ''}
+    <details class="vals" ${judged ? '' : 'open'}><summary>판단에 쓰는 값 <span class="cnt">${judged ? '판단에 쓴 값 — 눌러서 보기 · 고치면 다시 판단합니다' : DEMO ? '예시 화면 — 실습 예시 값' : '자료에서 읽은 값 · 고치면 "입력"으로 바뀝니다'}</span></summary>
+    <table class="val-tbl"><tr><th>항목</th><th style="width:190px">값</th><th style="width:190px">출처</th><th>참고</th></tr>${rows}</table></details>`;
+}
+function infoBoxHtml(){
+  if (DEMO) return '';
+  const st = stepState(1), fi = foundInfo(), I = CASE.info;
+  const anyRead = Object.values(st.read || {}).some(r => r.ok);
+  if (!anyRead && !Object.keys(fi).length) return `<div class="info-box none"><b>자료에서 찾은 업체 정보</b> — 아직 없습니다. 업체명·대표자·귀속연도·업태가 적힌 PDF를 넣으면 여기에 나옵니다.</div>`;
+  const diff = INFO_KEYS.filter(([k]) => fi[k] && String(fi[k].v) !== String(I[k] || ''));
+  const srcOf = x => !x ? '<span class="hint">자료에서 찾지 못함 — 직접 입력</span>'
+    : x.src === '입력' ? `<span class="badge b-input">입력</span> <button class="lnk" data-iundo title="${x.from ? '자료 값으로: ' + esc(x.from.v) : '입력값 지우기'}">되돌리기</button>`
+    : `<span class="badge b-doc" title="${esc(x.file || '')}">자료 · ${esc(docLabel(x.doc))}</span>`;
+  return `<div class="info-box ${diff.length ? '' : 'same'}"><b>자료에서 찾은 업체 정보</b> <span class="cnt">잘못 읽었으면 칸에서 고치세요</span>
+    <table>${INFO_KEYS.map(([k, lb]) => { const x = fi[k], now = I[k] || '', same = x && String(x.v) === String(now);
+      return `<tr data-ik="${k}"><td class="lb">${lb}</td>
+        <td><input class="val info ${k === 'year' ? 'int' : ''}" data-ik="${k}" ${k === 'year' ? 'inputmode="numeric"' : ''} value="${esc(x?.v ?? '')}" placeholder="${k === 'year' ? '예) 2026' : '입력'}"></td>
+        <td>${srcOf(x)}</td>
+        <td class="${!x ? 'hint' : same ? 'ok' : 'df'}">${!x ? '' : same ? '업체 정보와 같음 ✓' : now ? `지금 업체 정보: ${esc(now)}` : '업체 정보 비어 있음'}</td></tr>`; }).join('')}</table>
+    ${diff.length ? `<div class="actions" style="margin-top:8px"><button class="primary sm" id="applyInfo">업체 정보에 반영</button><span class="hint">시작 안내의 업체 정보 칸과 맨 위 업체명에 값만 들어갑니다${diff.some(([k]) => k === 'year') ? ' · 귀속연도가 바뀌면 페이지를 다시 읽습니다' : ''}</span></div>` : ''}</div>`;
+}
+function wireValuesPanel(el, n){
+  if (DEMO) return;
+  const st = stepState(n);
+  const changed = () => {
+    if (st.judged){ st.judged = false; st.confirmed = {}; if (st.done){ st.done = false; delete state.handoff['s' + n]; } }
+    save(); const y0 = window.scrollY; render(); window.scrollTo(0, y0);
+  };
+  // 업체 정보 칸 고치기 → state.steps[1].infoInput (판단 값이 아니므로 판단은 그대로)
+  const keepY = () => { save(); const y0 = window.scrollY; render(); window.scrollTo(0, y0); };
+  el.querySelectorAll('input.val.info').forEach(inp => inp.onchange = () => {
+    const k = inp.dataset.ik, raw = inp.value.trim(), read = foundInfo()[k];
+    st.infoInput ||= {};
+    if (k === 'year' && raw){ const y = Math.trunc(+raw); if (!(y >= 2000 && y <= 2100)){ alert('귀속연도는 2000~2100 사이 숫자로 적어 주세요.'); inp.value = read?.v ?? ''; return; } st.infoInput[k] = y; }
+    else if (raw === '' ) delete st.infoInput[k];
+    else st.infoInput[k] = raw;
+    if (read?.src === '자료' && String(read.v) === String(st.infoInput[k])) delete st.infoInput[k];   // 자료 값과 같으면 입력 아님
+    keepY();
+  });
+  el.querySelectorAll('[data-iundo]').forEach(b => b.onclick = () => { delete st.infoInput[b.closest('tr').dataset.ik]; keepY(); });
+  el.querySelectorAll('input.val:not(.info)').forEach(inp => inp.onchange = () => {
+    const f = STEP_FIELDS[n].find(x => x.k === inp.dataset.k), raw = inp.value.trim();
+    st.input ||= {};
+    if (raw === '') delete st.input[f.k];
+    else if (f.kind === 'text' || f.kind === 'date') st.input[f.k] = raw;
+    else { const v = toNum(raw); if (v === null){ alert('숫자로 적어 주세요.'); inp.value = ''; return; } st.input[f.k] = v; }
+    changed();
+  });
+  // 여러 줄 값: 고치면 목록 전체를 '입력'으로 저장
+  const listOf = k => JSON.parse(JSON.stringify(stepValues(n)[k]?.v || []));
+  el.querySelectorAll('.rc').forEach(inp => inp.onchange = () => {
+    const f = STEP_FIELDS[n].find(x => x.k === inp.dataset.k), c = f.cols.find(x => x.k === inp.dataset.c), list = listOf(f.k), raw = inp.value.trim();
+    let v = raw;
+    if (c.type === 'won'){ v = raw === '' ? 0 : toNum(raw); if (v === null){ alert('숫자로 적어 주세요.'); return; } }
+    list[+inp.dataset.i][c.k] = v;
+    st.input ||= {}; st.input[f.k] = list; changed();
+  });
+  el.querySelectorAll('[data-delrow]').forEach(b => b.onclick = () => {
+    const list = listOf(b.dataset.delrow); list.splice(+b.dataset.i, 1);
+    st.input ||= {}; st.input[b.dataset.delrow] = list; changed();
+  });
+  el.querySelectorAll('[data-addrow]').forEach(b => b.onclick = () => {
+    const f = STEP_FIELDS[n].find(x => x.k === b.dataset.addrow), list = listOf(f.k);
+    list.push(Object.fromEntries(f.cols.map(c => [c.k, c.type === 'won' ? 0 : c.type === 'industry' ? (CASE.industries[0]?.key || '') : c.type === 'select' ? (c.options()[0]?.[0] ?? '') : ''])));
+    st.input ||= {}; st.input[f.k] = list; changed();
+  });
+  el.querySelectorAll('[data-yn]').forEach(b => b.onclick = () => {
+    st.input ||= {};
+    const k = b.dataset.yn, v = b.dataset.v === 'null' ? null : b.dataset.v === 'true';
+    if (st.input[k] === v) delete st.input[k]; else st.input[k] = v;   // 다시 누르면 답 취소(→ 가정)
+    changed();
+  });
+  el.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { delete st.input[b.dataset.undo]; changed(); });
+  const ap = el.querySelector('#applyInfo');
+  if (ap) ap.onclick = () => {
+    const fi = foundInfo(), patch = {};
+    INFO_KEYS.forEach(([k]) => { if (fi[k]) patch[k] = k === 'year' ? +fi[k].v : String(fi[k].v); });
+    const yearChanged = patch.year !== undefined && patch.year !== CASE.info.year;
+    if (yearChanged){
+      const started = Object.values(state.steps || {}).some(s => s.judged || s.done);
+      if (started && !confirm('귀속연도가 바뀌면 1~7단계 판단 결과를 지우고 다시 판단합니다. 반영할까요?')) return;
+      if (started){ Object.values(state.steps).forEach(s => { s.judged = false; s.done = false; s.confirmed = {}; }); state.handoff = {}; }
+    }
+    state.info = { ...(state.info || {}), ...patch };
+    save();
+    if (yearChanged) location.reload(); else { applyInfo(state.info); render(); toast('업체 정보에 반영했습니다'); }
+  };
 }
 function wireDrop(stepNo){
   const z = $('#drop');
@@ -1015,14 +1812,106 @@ function wireDrop(stepNo){
 // 끌어 놓기 영역 밖에 떨어뜨려도 브라우저가 파일을 열지 않게
 ['dragover','drop'].forEach(e => window.addEventListener(e, ev => ev.preventDefault()));
 
-$('#resetBtn').onclick = () => { if (confirm('업체 정보와 진행 상황을 모두 지우고 처음부터 할까요?')){ state = blank(); save(); location.reload(); } };   // 다시 읽어 업체 정보·세법 연도도 초기화
+/* ---------- 상단 버튼: 시작하기(예시 보기) · 저장하기 · 처음부터 ---------- */
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+const progressLabel = s => s.doneMax >= STEPS.length ? `${STEPS.length}단계까지 완료`
+  : s.current === 0 && !s.doneMax ? '시작 안내' : `${s.current || s.doneMax + 1}단계 진행 중${s.doneMax ? ` (${s.doneMax}단계까지 완료)` : ''}`;
 
+/* [시작하기] — 저장한 업체 목록: 이어서 하기 / 삭제 / 새 업체 시작 */
+function openSlots(){
+  const list = slotList().sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+  const ov = document.createElement('div'); ov.className = 'faq-overlay';
+  ov.innerHTML = `<div class="faq-box" role="dialog" aria-modal="true" aria-label="업체 선택">
+    <div class="faq-top"><div><div class="faq-sub">시작하기</div><h3>어느 업체를 작성할까요?</h3></div><button class="faq-close" aria-label="닫기">✕</button></div>
+    ${list.length ? `<table class="slot-tbl"><tr><th>업체명</th><th>대표자</th><th>귀속연도</th><th>진행</th><th>마지막 저장</th><th></th></tr>
+      ${list.map(s => `<tr data-id="${esc(s.id)}"><td><b>${esc(s.name || '이름 없는 업체')}</b></td><td>${esc(s.owner || '—')}</td><td>${s.year ? s.year + '년' : '—'}</td>
+        <td>${esc(progressLabel(s))}</td><td>${s.savedAt ? hhmm(s.savedAt) : '—'}</td>
+        <td class="act"><button class="primary" data-go>이어서 하기</button> <button class="danger" data-del>삭제</button></td></tr>`).join('')}</table>`
+      : '<div class="slot-empty">저장한 업체가 아직 없습니다. [새 업체 시작]을 눌러 업체 정보부터 입력하세요.</div>'}
+    <div class="actions" style="margin-top:0"><button class="primary" id="slotNew">새 업체 시작</button>
+      <span class="hint">작업 중에는 그 업체 칸에 저절로 저장됩니다. 이 브라우저에만 저장되니 다른 컴퓨터·브라우저에서는 보이지 않습니다.</span></div>
+  </div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('.faq-close').onclick = close;
+  ov.querySelectorAll('tr[data-id]').forEach(tr => {
+    const id = tr.dataset.id, s = list.find(x => x.id === id);
+    tr.querySelector('[data-go]').onclick = () => setMode('work:' + id);
+    tr.querySelector('[data-del]').onclick = () => {
+      if (!confirm(`'${s.name || '이름 없는 업체'}'의 저장한 작업을 지울까요? 지우면 되살릴 수 없습니다.`)) return;
+      try { localStorage.removeItem(slotKey(id)); } catch(e){}
+      lsSet(SLOTS_KEY, slotList().filter(x => x.id !== id));
+      if (!DEMO && MODE.id === id){ setMode('demo'); return; }   // 지금 작업 중인 업체를 지우면 예시 화면으로
+      close(); openSlots();
+    };
+  });
+  ov.querySelector('#slotNew').onclick = () => {
+    const id = 'c' + Date.now().toString(36);
+    const s = blank();
+    lsSet(slotKey(id), s); lsSet(SLOTS_KEY, [...slotList(), slotMeta(id, s)]);
+    setMode('work:' + id);   // 시작 안내(업체 정보 입력)부터
+  };
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
+  (ov.querySelector('[data-go]') || ov.querySelector('#slotNew')).focus();
+}
+
+function wireTop(){
+  const sb = $('#startBtn'), vb = $('#saveBtn'), rb = $('#resetBtn');
+  if (DEMO){
+    sb.textContent = '시작하기'; sb.title = '실제 업체 작성 시작 — 저장한 업체 이어서 하기 또는 새 업체';
+    sb.onclick = openSlots;
+    vb.disabled = true; vb.title = '예시 화면은 저장하지 않습니다. [시작하기]를 눌러 업체를 고르세요.';
+    rb.title = '예시를 1단계 전부터 다시 눌러 보기';
+    rb.onclick = () => { if (confirm('예시를 처음부터 직접 눌러 볼까요? (예시는 저장되지 않습니다)')){ state = demoBlank(); delete state.demoPending; render(); window.scrollTo(0, 0); } };
+    const b = $('#demoBar'); b.hidden = false;
+    b.innerHTML = `<b>예시 화면</b> — 실습 사례(${esc(CASE.sample.name)} · ${CASE.sample.year}년 귀속)로 1~7단계를 끝낸 모습입니다. 왼쪽 단계를 눌러 단계별 결과를 보세요. 눌러 봐도 저장되지 않으며, [처음부터]를 누르면 1단계 전부터 직접 진행해 볼 수 있습니다. 실제 업체는 <b>[시작하기]</b>.`;
+  } else {
+    sb.textContent = '예시 보기'; sb.title = '실습 예시 화면으로 — 지금 작업은 저장되어 있어 [시작하기]에서 이어서 할 수 있습니다';
+    sb.onclick = () => { save(); setMode('demo'); };
+    vb.disabled = false; vb.title = '지금 상태를 이 업체 칸에 저장';
+    vb.onclick = () => {
+      const ok = save(), st = state.current ? `${state.current}단계` : '시작 안내';
+      toast(ok ? `저장했습니다 · ${CASE.info.name || '이름 없는 업체'} · ${st} · ${hhmm(lastSaved)}` : '저장하지 못했습니다 — 브라우저 저장 공간을 확인해 주세요');
+    };
+    rb.title = '이 업체의 업체 정보와 진행 상황을 지우고 처음부터';
+    rb.onclick = () => { if (confirm(`'${CASE.info.name || '이름 없는 업체'}'의 업체 정보와 진행 상황을 모두 지우고 처음부터 할까요?`)){ state = blank(); save(); location.reload(); } };   // 다시 읽어 세법 연도도 초기화
+  }
+  showSaved();
+}
+
+/* 예시 화면: 모든 블록을 읽은 뒤 1~7단계를 자동으로 진행(자료 넣기 → 판단 → 모두 확정 → 다음)하고 시작 안내로 돌아간다 */
+function buildDemo(){
+  if (!DEMO || !state.demoPending) return;   // 다른 도구가 이미 상태를 바꿨으면 손대지 않음
+  delete state.demoPending;
+  for (const s of STEPS){
+    if (!s.judge) break;
+    const st = stepState(s.no);
+    CASE.docs.filter(d => d.step === s.no && d.sample !== false).forEach(d => { st.docs[d.id] = docLabel(d.id); });
+    state.current = s.no; render();
+    $('#judgeBtn')?.click();
+    [...document.querySelectorAll('button.confirm')].map(b => b.dataset.card).forEach(id => {
+      const b = document.querySelector(`button.confirm[data-card="${id}"]`); if (b && !b.disabled && !state.steps[s.no].confirmed[id]) b.click();
+    });
+    const n = $('#nextBtn'); if (!n || n.disabled) break;
+    n.click();
+  }
+  state.current = 0; render(); window.scrollTo(0, 0);
+}
+
+wireTop();
 render();
+document.addEventListener('DOMContentLoaded', buildDemo);
 </script>
 
 <!-- ======================================================================
  0단계 · 시작 안내 — 업체 정보 입력 + 거래처 요청자료 체크리스트  (1단계 앞, 잠금 없음)
-   - 업체 정보(업체명·대표자·업태·귀속연도)는 여기서 입력 → state.info. [처음부터] 전까지 유지.
+   - 업체 정보(업체명·대표자·업태·귀속연도)는 여기서 입력 → state.info. 업체 저장 칸에 유지(예시 화면에서는 고정).
      과세기간·신고기한은 귀속연도에서 자동(소득세법 제5조 제1항, 제70조 제1항). 귀속연도를 바꾸면 페이지를 다시 읽는다.
    - 요청자료: 단계마다 요청 시기가 달라 단계별 구역. 기본은 선택 안 함, 요청 / 받음 / 해당없음 중 고른다.
      전체 = 해당없음 뺀 항목, 남은 것 = 받음도 해당없음도 아닌 것(선택 안 함 + 요청).
@@ -1119,6 +2008,10 @@ CASE.requests = {
   }
 };
 
+/* 작업 화면: ★(지난 실습 사례에서 가정으로 처리한 자료)는 그 사례 이야기라 쓰지 않는다 */
+if (!DEMO) CASE.requests = { starLabel:'', star:{} };
+const HAS_STAR = Object.keys(CASE.requests?.star || {}).length > 0;
+
 TAX_RULES[2026].law.guide = {
   term:    '소득세법 제5조 제1항 (과세기간 1월 1일 ~ 12월 31일)',
   filing:  '소득세법 제70조 제1항 · 제3항 (종합소득 과세표준확정신고, 다음 연도 5.1.~5.31.)',
@@ -1157,7 +2050,7 @@ const whenOf = n => { const y = CASE.info.year; return GUIDE.when[n](y ? `${y + 
 
 function renderGuide(main){
   const I = CASE.info, G = guideLaw(), c = reqCount(), star = CASE.requests?.star || {};
-  const faqN = (CASE.faq?.[0] || []).length, due = guideDue();
+  const faqN = faqList(0).length, due = guideDue();
   const nForms = STEPS.reduce((a, s) => a + (GUIDE.outputs[s.no] || []).filter(o => o.kind !== 'text').length, 0);
   const now = new Date().getFullYear();
   const yearNote = !I.year ? '' : I.year > now ? `<div class="info-warn">${I.year}년 귀속은 아직 오지 않은 과세기간입니다. 귀속연도를 확인해 주세요.</div>`
@@ -1170,7 +2063,7 @@ function renderGuide(main){
       <span>${I.year ? `<b>${I.year}년 귀속</b>` : '귀속연도 미입력'}</span>
       ${due ? `<span>신고기한 <b>${esc(due)}</b></span>` : ''}
       <span>받음 <b>${c.got} / ${c.all}</b></span>
-      <span>★ 남은 것 <b>${c.starLeft}</b></span>
+      ${HAS_STAR ? `<span>★ 남은 것 <b>${c.starLeft}</b></span>` : ''}
       <span class="eq">진행률 <b>${c.rate}%</b></span></div>
 
     <div class="step-head"><div class="ttl"><h2>거래처 요청자료 체크리스트</h2>
@@ -1179,7 +2072,7 @@ function renderGuide(main){
 
     <section class="panel rq-top">
       <div class="rq-form">
-        <h3>업체 정보 <span class="cnt">노란 칸에 입력 · [처음부터]를 누르기 전까지 유지됩니다</span></h3>
+        <h3>업체 정보 <span class="cnt">${DEMO ? '예시 화면 — 실제 업체 정보는 [시작하기]를 누른 뒤 입력합니다' : '노란 칸에 입력 · 이 업체 칸에 저절로 저장됩니다'}</span></h3>
         <label><span>업체명</span><input id="inName" value="${esc(I.name)}" placeholder="예) ○○식당"></label>
         <label><span>대표자</span><input id="inOwner" value="${esc(I.owner)}" placeholder="예) 홍길동"></label>
         <label><span>업태</span><input id="inDesc" list="bizTypes" value="${esc(I.desc)}" placeholder="고르거나 직접 입력 — 예) 음식점업">
@@ -1188,7 +2081,7 @@ function renderGuide(main){
         <div class="rq-auto"><span>과세기간</span><b>${I.year ? `${I.year}.1.1. ~ ${I.year}.12.31.` : '—'}</b><em>${I.year ? '귀속연도로 자동' : '귀속연도를 입력하면 자동으로 채워집니다'}</em></div>
         <div class="rq-auto"><span>신고기한</span><b>${due || '—'}</b><em>${!I.year ? '' : state.handoff.s1 && I.year === CASE.taxYear ? '1단계 판정 결과' : `일반 기한 — 성실신고확인 대상이면 ${I.year + 1}-06-30 (1단계에서 판정)`}</em></div>
         ${yearNote}
-        <div class="rq-sample"><button class="secondary sm" id="fillSample" title="${esc(CASE.sample.name)} · ${esc(CASE.sample.owner)} · ${esc(CASE.sample.desc)} · ${CASE.sample.year}년">실습 예시로 채우기</button><span class="hint">수업용 실습 사례의 업체 정보를 채웁니다</span></div>
+        ${DEMO ? '' : `<div class="rq-sample"><button class="secondary sm" id="fillSample" title="${esc(CASE.sample.name)} · ${esc(CASE.sample.owner)} · ${esc(CASE.sample.desc)} · ${CASE.sample.year}년">실습 예시로 채우기</button><span class="hint">수업용 실습 사례의 업체 정보를 채웁니다</span></div>`}
       </div>
       <div class="rq-right">
         <div class="rq-stat">
@@ -1197,14 +2090,14 @@ function renderGuide(main){
           <div class="got"><span>받음</span><b>${c.got}</b></div>
           <div class="req"><span>남은 것</span><b>${c.left}</b></div>
           <div><span>진행률</span><b>${c.rate}%</b><i style="--p:${c.rate}%"></i></div>
-          <div class="star"><span>★ 남은 것</span><b>${c.starLeft}</b></div>
+          ${HAS_STAR ? `<div class="star"><span>★ 남은 것</span><b>${c.starLeft}</b></div>` : ''}
         </div>
         <div class="rq-result"><span>결과물</span><b>종합소득세 과세표준확정신고 및 납부계산서</b><em>별지 제40호서식(1) + 조정 명세서 · 개인지방소득세 · 서식 ${nForms}장</em></div>
       </div>
       <ul class="rq-how">
         <li>확인 칸에서 <b>요청 / 받음 / 해당없음</b> 중 하나를 고릅니다. 다시 누르면 선택이 풀립니다. 받음을 고르면 받은 날짜가 오늘로 채워집니다(고칠 수 있음).</li>
         <li><b>남은 것</b> = 받음도 해당없음도 아닌 항목(선택 안 함 + 요청). 해당없음은 전체 항목과 진행률에서 빠집니다.</li>
-        <li><b>★</b> = 지난 사례(${esc(CASE.requests?.starLabel || '')})에서 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받습니다. ★에 마우스를 올리면 이유가 보입니다.</li>
+        ${HAS_STAR ? '' : '<!--'}<li><b>★</b> = 지난 사례(${esc(CASE.requests?.starLabel || '')})에서 자료가 없어 "가정"으로 처리한 자료. 처음 요청할 때 꼭 받습니다. ★에 마우스를 올리면 이유가 보입니다.</li>${HAS_STAR ? '' : '-->'}
         <li>다 받지 않아도 1단계를 시작할 수 있습니다. 다만 <b>귀속연도를 입력해야 2단계로 넘어갑니다.</b></li>
       </ul>
       <details class="rq-law"><summary>근거 조문</summary>
@@ -1253,7 +2146,8 @@ function renderGuide(main){
       </section>`; }).join('')}`;
 
   if (faqN) $('#faqBtn').onclick = () => openFaq({ no:0, title:'거래처 요청자료' });
-  const keep = () => { const y0 = window.scrollY; render(); window.scrollTo(0, y0); };
+  if (DEMO) ['#inName','#inOwner','#inDesc','#inYear'].forEach(s => { $(s).disabled = true; });   // 예시 업체 정보는 고정(귀속연도를 바꾸면 페이지를 다시 읽어야 함)
+  const keep =() => { const y0 = window.scrollY; render(); window.scrollTo(0, y0); };
 
   // 업체 정보 — 글자는 입력이 끝나면(change) 저장, 귀속연도는 세법 수치가 바뀌므로 다시 읽기
   const saveInfo = patch => { state.info = { ...(state.info || {}), ...patch }; applyInfo(state.info); save(); };
@@ -1269,7 +2163,7 @@ function renderGuide(main){
     state.info = { ...(state.info || {}), year: y };
     save(); location.reload();   // 세법 수치를 새 연도로 다시 읽기
   };
-  $('#fillSample').onclick = () => {
+  if (!DEMO) $('#fillSample').onclick = () => {
     const S = CASE.sample, yearChanged = S.year !== I.year;
     state.info = { name:S.name, owner:S.owner, desc:S.desc, year:S.year };
     save();
@@ -1426,10 +2320,10 @@ button.secondary.sm{padding:5px 11px;font-size:12.5px}
 ====================================================================== -->
 <script>
 /* ---- [2] CASE 추가: 2단계 자료·사실값 ---- */
-CASE.docs.push(
-  { id:'ledger',   step:2, label:'계정별 명세 (2026년) — 매출 시트', keywords:['계정별'] },
-  { id:'catering', step:2, label:'케이터링 계약서 (요약)',           keywords:['케이터링'] },
-  { id:'vat2',     step:2, label:'2026년 부가세 신고 요약 (1단계 자료 재사용)', keywords:['부가세'] }
+CASE.docs.push(   // 2단계 자료(범용 이름). {Y} = 귀속연도. id는 이전과 같게 둔다(판단 카드 출처가 이 id를 씀)
+  { id:'ledger',   step:2, label:'{Y}년 계정별 원장 (사업용 자산을 판 경우)', keywords:[['계정별','원장','명세']], optional:true },
+  { id:'catering', step:2, label:'계약서 (계약금·선수금을 받은 거래)',          keywords:[['계약서']], optional:true },
+  { id:'vat2',     step:2, label:'{Y}년 부가세 신고서 (1단계 자료 다시 넣기)',   keywords:[['부가세','부가가치세']] }
 );
 CASE.business.bizNo = { v:'', src:'자료', note:'사업자등록번호 — 자료에 없어 빈칸' };
 CASE.step2 = {
@@ -1471,6 +2365,108 @@ CASE.step2 = {
     otherCol: 'domestic',      // ⑩기타(카드 발행세액공제·튀김기 양도) 칸
     codeNote: '③업종코드는 기준(단순)경비율 코드가 자료에 없어 빈칸',
     zeroRate: 0                // ⑨영세율 과세표준
+  }
+};
+
+/* ---- 2단계 자료 읽기 규칙 (이 실습 자료 양식에 맞춤 — 다른 양식은 화면 표에서 입력) ---- */
+const indByVat = src => (CASE.industries.find(i => i.source === src) || CASE.industries[0] || {}).key;
+const ymd = s => { const m = /(\d{4})\s*[.\-년]\s*(\d{1,2})\s*[.\-월]\s*(\d{1,2})/.exec(String(s)); return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : ''; };
+Object.assign(CASE.readers, {
+  // 계정별 명세(엑셀): '매출' 시트 [계정·금액] → 매출 계정, '유형자산처분' 시트 [자산·취득가액·감가상각누계액·처분가액·처분일·처분이익]
+  ledger: (lines, sheets) => {
+    if (!sheets) return {};
+    const r = { info:{}, vals:{} }, names = Object.keys(sheets);
+    const find = (re, head) => { const n = names.find(x => re.test(x) && sheetTable(sheets[x], head).length) || names.find(x => sheetTable(sheets[x], head).length); return n ? sheetTable(sheets[n], head) : null; };
+    // 매출 계정은 1단계 손익계산서 값으로 채우므로 여기서는 유형자산 처분만 읽는다
+    const asset = find(/처분|양도/, ['자산','처분가액']);
+    if (asset){
+      const a = asset[0];
+      if (a) Object.assign(r.vals, { assetName:String(a['자산']).trim(), assetSale:toNum(a['처분가액']) || 0, assetCost:toNum(a['취득가액']) || 0,
+        assetAccDep:toNum(a['감가상각누계액']) || 0, assetGain:toNum(a['처분이익']) || 0, assetDate:ymd(a['처분일']) });
+    }
+    return r;
+  },
+  // 계약서(PDF): "○○ 계약서" · "행사 : … (2027.1.15.)" 또는 완료일 · "계약금 : 2,000,000원 (2026.11.20. 입금)"
+  //   완료일이 귀속연도 다음 해이고 귀속연도에 받았으면 → 다음 해 귀속 금액
+  catering: lines => {
+    if (!lines) return {};
+    const T = lines.join(' '), r = { info:{}, vals:{} };
+    const title = ((/^(.+?)\s*계약서/.exec(lines[0] || '') || [])[1] || '계약').trim();
+    const dep = /계약금\s*[:：]?\s*([\d,]+)\s*원\s*\(?\s*(\d{4}\.\s*\d{1,2}\.\s*\d{1,2})/.exec(T);
+    const done = /(?:행사|완료|준공|제공|인도)\s*[:：]?[^()]*?\((\d{4}\.\s*\d{1,2}\.\s*\d{1,2})\.?\)/.exec(T);
+    if (!dep) return r;
+    const amount = toNum(dep[1]), received = ymd(dep[2]), completed = done ? ymd(done[1]) : '';
+    const cy = completed ? +completed.slice(0, 4) : null;
+    r.vals.deferred = cy && cy > CASE.taxYear && +received.slice(0, 4) === CASE.taxYear
+      ? [{ name:`${title} 계약금(${cy}년 귀속)`, industry:indByVat('vatTaxable'), amount, received, completed }]
+      : [];
+    return r;
+  },
+  // 부가세 신고(PDF, 1단계와 같은 파일): 기별 "신용카드매출전표등 발행세액공제 …원" · "의제매입세액 공제 …원" · "(수정 후 · ○○ 12,000,000원 추가)"
+  vat2: lines => {
+    if (!lines) return {};
+    const T = lines.join(' '), r = { info:{}, vals:{ omitted:[] } };
+    T.split(/(?=[12]기\s*(?:확정|예정))/).forEach(sec => {
+      const p = (/^([12])기/.exec(sec) || [])[1]; if (!p) return;
+      const card = /신용카드매출전표\s*등?\s*발행세액공제\s*([\d,]+)\s*원/.exec(sec), dm = /의제매입세액\s*공제\s*([\d,]+)\s*원/.exec(sec);
+      r.vals[`card${p}`] = card ? toNum(card[1]) : 0;
+      r.vals[`deemed${p}`] = dm ? toNum(dm[1]) : 0;
+      for (const m of sec.matchAll(/수정\s*후\s*·\s*([^\d()·]+?)\s*([\d,]+)\s*원\s*추가/g))
+        r.vals.omitted.push({ name:`매출누락(${m[1].trim()}, 수정신고)`, industry:indByVat('vatTaxable'), amount:toNum(m[2]) });
+    });
+    return r;
+  }
+});
+
+/* ---- 2단계 판단에 쓰는 값 (화면 표) ---- */
+const S2_ROW = [{ k:'name', label:'이름', type:'text' }, { k:'industry', label:'업종', type:'industry' }, { k:'amount', label:'금액', type:'won' }];
+STEP_FIELDS[2] = [
+  { k:'omitted',  label:'장부에 빠진 매출 (부가세 수정신고 등)', doc:'vat2', kind:'rows', cols:S2_ROW, hint:'없으면 비워 둠' },
+  { k:'deferred', label:'받았지만 다음 해 귀속 (계약금·선수금)', doc:'catering', kind:'rows', hint:'없으면 비워 둠 · 용역 완료일이 다음 해인 것',
+    cols:[...S2_ROW, { k:'received', label:'받은 날', type:'date' }, { k:'completed', label:'완료일', type:'date' }] },
+  { k:'card1',    label:'1기 신용카드매출전표 발행세액공제', doc:'vat2', kind:'won', hint:'없으면 0' },
+  { k:'card2',    label:'2기 신용카드매출전표 발행세액공제', doc:'vat2', kind:'won', hint:'없으면 0' },
+  { k:'deemed1',  label:'1기 의제매입세액 공제',             doc:'vat2', kind:'won', hint:'없으면 0' },
+  { k:'deemed2',  label:'2기 의제매입세액 공제',             doc:'vat2', kind:'won', hint:'없으면 0' },
+  { k:'assetName',  label:'양도한 사업용 유형자산',  doc:'ledger', kind:'text', hint:'없으면 비워 둠' },
+  { k:'assetSale',  label:'  └ 양도가액',            doc:'ledger', kind:'won',  hint:'없으면 0' },
+  { k:'assetCost',  label:'  └ 취득가액',            doc:'ledger', kind:'won',  hint:'없으면 0' },
+  { k:'assetAccDep',label:'  └ 감가상각누계액',      doc:'ledger', kind:'won',  hint:'없으면 0' },
+  { k:'assetGain',  label:'  └ 장부 처분이익',       doc:'ledger', kind:'won',  hint:'없으면 0' },
+  { k:'assetDate',  label:'  └ 양도일',              doc:'ledger', kind:'date' }
+];
+const SAMPLE_STEP2 = JSON.parse(JSON.stringify(CASE.step2));
+STEP_HOOKS[2] = {
+  sample(){
+    const S = SAMPLE_STEP2, C = id => (S.vatCredits.find(c => c.id === id) || { amounts:[0, 0] }).amounts;
+    return { omitted:S.omitted.map(o => ({ name:o.name, industry:o.industry, amount:o.amount })),
+      deferred:S.deferred.map(d => ({ name:d.name, industry:d.industry, amount:d.amount, received:d.received, completed:d.completed })),
+      card1:C('card')[0], card2:C('card')[1], deemed1:C('deemed')[0], deemed2:C('deemed')[1],
+      assetName:S.asset.name, assetSale:S.asset.sale, assetCost:S.asset.cost, assetAccDep:S.asset.accDep, assetGain:S.asset.ledgerGain, assetDate:S.asset.date };
+  },
+  // 작업 화면: 판단(judgeStep2)·서식이 쓰는 CASE.step2를 표의 값으로 바꾼다.
+  //   장부 매출 계정 = 1단계 손익계산서 세부 매출(업종별), 서식52(2) 업종 행 = 1단계 업종(업태·종목은 업종 이름에서, 업종코드는 1단계 표)
+  apply(V){
+    const g = k => V[k]?.v, S = SAMPLE_STEP2;
+    const omitted = (g('omitted') || []).map((o, i) => ({ id:'om' + i, ...o, amount:+o.amount || 0, docs:['vat2'], note:`부가세 신고(수정 후) 과세표준에는 있고 장부 매출에는 없는 금액` }));
+    const deferred = (g('deferred') || []).map((d, i) => ({ id:'df' + i, ...d, amount:+d.amount || 0, docs:['catering'], note:`${d.received || '?'} 받음 · 완료 ${d.completed || '?'}` }));
+    const V1 = stepValues(1), one = CASE.industries.length === 1;
+    const itemOf = i => (/\((.+)\)/.exec(i.name) || [])[1] || String(i.name).split(' (')[0];
+    const accounts = CASE.industries.map(i => {
+      const amt = i.source === 'vatExempt' ? V1.plExempt?.v : one ? (V1.plTaxable?.v || V1.plSales?.v) : V1.plTaxable?.v;
+      const add = omitted.some(o => o.industry === i.key), ded = deferred.some(d => d.industry === i.key);
+      return { name: /매출/.test(itemOf(i)) ? itemOf(i) : itemOf(i) + ' 매출', industry:i.key, amount:+amt || 0, doc:'pl', note:'1단계 손익계산서 세부 매출',
+        remark:[add ? '매출누락 가산,' : '', ded ? '선수금 차감' : ''] };
+    });
+    const form52rows = CASE.industries.map(i => ({ industry:i.key, bizType:String(i.name).split(' (')[0], item:itemOf(i).replace(/\s*매출$/, ''), code:i.code || '', col: i.group === '가' ? 'import' : 'domestic' }));
+    const c1 = g('card1') || 0, c2 = g('card2') || 0, d1 = g('deemed1') || 0, d2 = g('deemed2') || 0;
+    CASE.step2 = { ...S, accounts, omitted, deferred,
+      vatCredits:[
+        { ...S.vatCredits.find(c => c.id === 'card'), amounts:[c1, c2], note:`1기 ${won(c1)} + 2기 ${won(c2)}` },
+        { ...S.vatCredits.find(c => c.id === 'deemed'), amounts:[d1, d2], note:`1기 ${won(d1)} + 2기 ${won(d2)}` } ],
+      asset:{ name:g('assetName') || '사업용 유형자산', sale:g('assetSale') || 0, cost:g('assetCost') || 0, accDep:g('assetAccDep') || 0,
+        ledgerGain:g('assetGain') || 0, date:g('assetDate') || '', doc:'ledger', note:'계정별 원장 유형자산 처분' },
+      form52_2:{ ...S.form52_2, rows:form52rows, codeNote: form52rows.some(r => !r.code) ? '③업종코드는 1단계 업종 표에서 입력' : '③업종코드: 1단계 업종 표' } };
   }
 };
 
@@ -1573,7 +2569,8 @@ function judgeStep2(){
   // ② 부가세 공제 중 총수입금액 산입분 · ④ 사업용 유형자산 양도(복식부기의무자만)
   const credits = S.vatCredits.map(c => ({ ...c, total: sum(c.amounts) }));
   const creditIn = sum(credits.filter(c => c.include).map(c => c.total));
-  const assetIn = s1.isDoubleEntry ? S.asset.sale : 0;
+  const hasAsset = (S.asset?.sale || 0) > 0;   // 양도한 사업용 유형자산이 없으면 0
+  const assetIn = s1.isDoubleEntry && hasAsset ? S.asset.sale : 0;
   const assetBook = S.asset.cost - S.asset.accDep;
   const otherRev = creditIn + assetIn;
 
@@ -1599,47 +2596,50 @@ function judgeStep2(){
   if (rows.length > FORMS.f52.maxRows - 1) A.push(`서식52 1.총괄 칸(3행)보다 계정이 많아 일부만 찍힘 — 별지 추가 필요`);
   if (other.length > FORMS.f52.maxOther) A.push(`서식52 2.다. 칸(3행)보다 항목이 많아 일부만 찍힘 — 별지 추가 필요`);
 
-  const zp = S.omitted[0], ct = S.deferred[0], card = credits.find(c => c.id === 'card'), dm = credits.find(c => c.id === 'deemed');
+  // 목록마다 카드 한 장씩 — 누락 매출·다음 해 귀속은 0건일 수도, 여러 건일 수도 있다(작업 화면)
+  const card = credits.find(c => c.id === 'card'), dm = credits.find(c => c.id === 'deemed');
+  const acctOf = ind => S.accounts.find(a => a.industry === ind);
+  const cid = (base, i) => base + (i ? '-' + i : '');
   const cards = [
-    { id:'s2-omitted', tone:'add', tag:'산입', k:`장부 누락 매출 — ${zp.name}`,
+    ...S.omitted.map((zp, i) => ({ id:cid('s2-omitted', i), tone:'add', tag:'산입', k:`장부 누락 매출 — ${zp.name}`,
       v:`+ ${won(zp.amount)}<small> 원</small>`,
       d:`${esc(zp.note)}. 부가세 과세표준(수정 후)에는 들어 있고 장부 매출 ${won(s1.ledgerSales)}원에는 없다 → ${esc(indName(zp.industry))} 매출에 가산.`,
       law:`${L.revenue}; ${L.timingGoods}`,
       trap:'부가세는 수정신고했는데 장부는 그대로인 경우가 많다. 부가세 수정신고분은 종합소득세 총수입금액에도 반영해야 한다.',
-      srcs: zp.docs.map(d => ({ src:'자료', doc:d })) },
-    { id:'s2-card', tone:'add', tag:'산입', k:`부가세 공제 — ${card.name}`,
+      srcs: zp.docs.map(d => ({ src:'자료', doc:d })) })),
+    ...(card && card.total ? [{ id:'s2-card', tone:'add', tag:'산입', k:`부가세 공제 — ${card.name}`,
       v:`+ ${won(card.total)}<small> 원</small>`,
       d:`${esc(card.note)}. 부가세 납부세액에서 빼 준 금액이라 장부에는 부가세예수금 감소로만 남고 매출에는 없다 → 기타 수입금액으로 산입.`,
       law: L.cardCredit,
-      trap:'힌트 "부가세에서 받은 공제는 장부 어디에?" — 손익계산서 수익 어디에도 없다. 1기·2기 모두, 2기는 수정 후 금액으로 더한다.',
-      srcs:[{ src:'자료', doc:card.doc }] },
-    { id:'s2-deferred', tone:'exclude', tag:'불산입', k:`수입시기 — ${ct.name}`,
+      trap:'"부가세에서 받은 공제는 장부 어디에?" — 손익계산서 수익 어디에도 없다. 1기·2기 모두, 2기는 수정 후 금액으로 더한다.',
+      srcs:[{ src:'자료', doc:card.doc }] }] : []),
+    ...S.deferred.map((ct, i) => { const ac = acctOf(ct.industry); return { id:cid('s2-deferred', i), tone:'exclude', tag:'불산입', k:`수입시기 — ${ct.name}`,
       v:`− ${won(ct.amount)}<small> 원</small>`,
-      d:`${esc(ct.note)}. ${ct.received} 입금됐지만 용역 제공 완료일(${ct.completed})이 속하는 ${CASE.taxYear + 1}년 귀속 → ${CASE.taxYear}년 음식 매출에서 차감.`,
+      d:`${esc(ct.note)}. ${ct.received} 입금됐지만 용역 제공 완료일(${ct.completed})이 속하는 ${CASE.taxYear + 1}년 귀속 → ${CASE.taxYear}년 ${esc(ac ? ac.name : indName(ct.industry))}에서 차감.`,
       law: L.timingSvc,
-      trap:'돈을 받은 날이 아니라 용역을 끝낸 날이 수입시기다. 장부 음식 매출 591,000,000원에 계약금이 들어 있다(매출 시트 비고).',
-      srcs: ct.docs.map(d => ({ src:'자료', doc:d })) },
-    { id:'s2-asset', tone: assetIn ? 'add' : 'none', tag: assetIn ? '산입 · 소득금액 조정 없음' : '조정 없음', k:`사업용 유형자산 양도 — ${S.asset.name}`,
+      trap:`돈을 받은 날이 아니라 용역을 끝낸 날이 수입시기다. 장부 ${ac ? `${ac.name} ${won(ac.amount)}원` : '매출'}에 이 계약금이 들어 있는지 계정별 원장 비고로 확인한다.`,
+      srcs: ct.docs.map(d => ({ src:'자료', doc:d })) }; }),
+    ...(hasAsset ? [{ id:'s2-asset', tone: assetIn ? 'add' : 'none', tag: assetIn ? '산입 · 소득금액 조정 없음' : '조정 없음', k:`사업용 유형자산 양도 — ${S.asset.name}`,
       v: assetIn ? `+ ${won(S.asset.sale)}<small> 원 (대응원가 ${won(assetBook)})</small>` : '해당 없음',
       d: assetIn
         ? `${s1.bookkeeping}이므로 서식52 다.에 양도가액 ${won(S.asset.sale)}원을 ㉚수입금액, 장부가액 ${won(assetBook)}원(취득가액 ${won(S.asset.cost)} − 상각누계 ${won(S.asset.accDep)})을 ㉛대응원가로 적는다. ㉛은 서식47로 옮겨 필요경비산입(작성방법 1.다). 장부에는 처분이익 ${won(S.asset.ledgerGain)}원(= ${won(S.asset.sale)} − ${won(assetBook)})이 이미 들어 있으므로 서식47에서 같이 빼면 소득금액 순효과는 0.`
         : '간편장부대상자는 사업용 유형자산 양도가액을 사업소득으로 보지 않는다.',
       law: `${L.assetSale2}; ${L.form52}`,
-      trap:'1단계에선 판정용 수입금액에서 뺐지만(시행령 제133조①) 총수입금액에는 넣는다 — 같은 1,500,000원이 단계마다 다르게 쓰인다. 양도가액·장부가액을 서식47에 옮기면서 장부 처분이익을 빼지 않으면 700,000원이 이중 계산된다.',
-      srcs:[{ src:'자료', doc:S.asset.doc }, { src:'계산' }] },
-    { id:'s2-deemed', tone:'none', tag:'조정 없음', k:`부가세 공제 — ${dm.name}`,
+      trap:`1단계에선 판정용 수입금액에서 뺐지만(시행령 제133조①) 총수입금액에는 넣는다 — 같은 ${won(S.asset.sale)}원이 단계마다 다르게 쓰인다. 양도가액·장부가액을 서식47에 옮기면서 장부 처분이익을 빼지 않으면 ${won(S.asset.ledgerGain)}원이 이중 계산된다.`,
+      srcs:[{ src:'자료', doc:S.asset.doc }, { src:'계산' }] }] : []),
+    ...(dm && dm.total ? [{ id:'s2-deemed', tone:'none', tag:'조정 없음', k:`부가세 공제 — ${dm.name}`,
       v:`${won(dm.total)}<small> 원 · 총수입금액 아님</small>`,
       d:`${esc(dm.note)}. 매출에 대한 공제가 아니라 면세 원재료 매입에 대한 공제다. 총수입금액에는 넣지 않고, 장부 원재료 매입가액에 어떻게 반영됐는지는 3단계(필요경비)에서 확인.`,
       law: L.deemed,
       trap:'"부가세에서 받은 공제는 모두 수입" 이 아니다 — 매출 쪽(카드 발행) 공제만 총수입금액이다.',
-      srcs:[{ src:'자료', doc:dm.doc }] },
+      srcs:[{ src:'자료', doc:dm.doc }] }] : []),
     { id:'s2-recon', tone: diff === 0 && diffS1 === 0 ? 'recon' : 'recon-bad', tag: diff === 0 && diffS1 === 0 ? '대사 일치' : '대사 차이', k:'총수입금액 (서식52 ⑧) · 부가세 대사',
       v:`${won(total)}<small> 원 · 대사 차이 ${won(diff)}원</small>`,
       d:`장부 ${won(bookTotal)} + 가산 ${won(addTotal)} − 차감 ${won(dedTotal)} = <b>${won(total)}</b><br>
          부가세 과세표준 ${won(vatTaxable)} + 면세 ${won(vatExempt)} + 카드 발행세액공제 ${won(creditIn)} = ${won(vatBasis)} → 차이 <b>${won(diff)}</b>원<br>
          조정 후 매출 ${won(salesAdj)} vs 1단계 판정용 수입금액 ${won(s1.revenueTotal)} → 차이 ${won(diffS1)}원${indDiff.length ? ' (업종별 불일치: ' + indDiff.join(', ') + ')' : ' (업종별 일치)'}`,
       law:`${L.form52}; ${L.form52_2}`,
-      trap:'부가세 과세표준에는 튀김기 양도가액이 들어 있고 케이터링 계약금은 없다. 그래서 "과세표준 + 면세 + 카드공제"가 그대로 ⑧과 같아야 한다 — 차이가 0이 아니면 빠진 조정이 있다.',
+      trap:'부가세 과세표준에는 사업용 자산 양도가액이 들어 있고, 다음 해 귀속 계약금은 (세금계산서 발급 전이라) 없다. 그래서 "과세표준 + 면세 + 카드공제"가 그대로 ⑧과 같아야 한다 — 차이가 0이 아니면 빠진 조정이 있다.',
       srcs:[{ src:'계산' }] }
   ];
 
@@ -1660,7 +2660,7 @@ function judgeStep2(){
                    { side:'필요경비산입',     item:`${S.asset.name} 장부가액(서식52 ㉛)`, amount:assetBook },
                    { side:'총수입금액불산입', item:`${S.asset.name} 장부 처분이익`,   amount:S.asset.ledgerGain }
                  ] : [] },
-    deemedInputCredit: dm.total
+    deemedInputCredit: dm ? dm.total : 0
   };
 
   return { cards, assumptions:A, handoff,
@@ -1731,7 +2731,7 @@ function renderStep2(res, el){
   if (v2.v15 !== D.total) res.assumptions.push(`서식52(2) ⑮(${won(v2.v15)})와 ④계(${won(D.total)})가 다름 — 증가·감소 내역 확인 필요`);
   const page2 = stampForm({ id:'f52_2', bg:FORMS.f52_2.bg, fields:FORMS.f52_2.fields, values:v2 });
   mountForm(el, FORMS.f52_2.title, page2, { calib:true });
-  el.insertAdjacentHTML('beforeend', `<div class="hint" style="text-align:center">${esc(F2.codeNote)} · 정육은 타인에게 매입해 파는 상품이라 ⑥수입상품 칸(작성방법 1.다)</div>`);
+  el.insertAdjacentHTML('beforeend', `<div class="hint" style="text-align:center">${esc(F2.codeNote)} · 타인에게 매입해 파는 상품은 ⑥수입상품 칸(작성방법 1.다)${F2.rows.filter(r => r.col === 'import').length ? ': ' + F2.rows.filter(r => r.col === 'import').map(r => esc(r.item || r.bizType)).join(', ') : ''}</div>`);
 }
 
 STEPS[1].judge = judgeStep2;
@@ -1750,6 +2750,30 @@ CASE.faq[2] = [
   { q:'튀김기 판 건 세금이 많이 늘어나요?',
     a:'아니에요. 판 돈 150만원이 수입에 들어가지만, 장부에 남아 있던 튀김기 값 80만원이 비용으로 같이 빠져서 실제로 늘어나는 건 70만원이에요. 이 70만원은 이미 장부에 이익으로 잡혀 있어서 세금이 더 늘어나지는 않아요.' }
 ];
+// 작업 화면: 이 업체의 2단계 판단 결과로 만든 예상 질문
+FAQ_GEN[2] = res => {
+  const D = res.detail, S = CASE.step2, h = res.handoff;
+  const card = S.vatCredits.find(c => c.id === 'card'), cardT = card ? sum(card.amounts) : 0;
+  const asset = h.assetSale.amount ? S.asset : null;
+  const adds = [...S.omitted.map(o => `장부에 안 넣은 ${o.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')} ${wonKo(o.amount)}`),
+    ...(cardT ? [`카드 결제 덕분에 부가세를 덜 낸 ${wonKo(cardT)}`] : []), ...(asset ? [`${asset.name} 판 돈 ${wonKo(asset.sale)}`] : [])];
+  const subs = S.deferred.map(d => `다음 해 일인 ${d.name.replace(/\(\d{4}년 귀속\)$/, '')} ${wonKo(d.amount)}`);
+  const om = S.omitted[0], df = S.deferred[0];
+  const md = x => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(x || ''); return m ? `${+m[1]}월 ${+m[2]}일` : x; };
+  return [
+    { q:`장부 매출은 ${wonKo(D.bookTotal)}인데 왜 ${wonKo(D.total)}${D.total === D.bookTotal ? '이에요' : D.total > D.bookTotal ? '으로 늘었어요' : '으로 줄었어요'}?`,
+      a: adds.length || subs.length ? `${adds.length ? `더해진 것은 ${adds.join(', ')}이에요.` : ''}${subs.length ? ` 빠진 것은 ${subs.join(', ')}이에요.` : ''} 그래서 세금 계산에 쓰는 매출은 ${wonKo(D.total)}이에요.`.trim()
+                                    : '장부 매출을 그대로 써요. 더하거나 뺄 것이 없었어요.' },
+    cardT ? { q:'카드 결제 받아서 부가세를 깎아준 것도 수입이에요?',
+      a:`네. 원래 내야 할 부가세에서 ${wonKo(cardT)}을 덜 냈으니 그만큼 대표님 주머니에 돈이 남은 셈이에요. 그래서 소득세에서는 이걸 수입으로 봐요. 장부에는 매출로 잡혀 있지 않아서 저희가 더했어요.` } : null,
+    om ? { q:`${om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')}은 부가세 수정신고 때 이미 냈는데 또 넣어요?`,
+      a:`부가세와 소득세는 다른 세금이에요. 부가세는 수정신고로 해결됐지만, 장부에 매출로 안 들어가 있어서 소득세 계산에도 ${wonKo(om.amount)}을 넣어야 해요. 빠뜨리면 나중에 매출 누락으로 가산세가 붙을 수 있어요.` } : null,
+    df ? { q:`${df.name.replace(/\(\d{4}년 귀속\)$/, '')}은 ${md(df.received)}에 받았는데 왜 올해 매출이 아니에요?`,
+      a:`세금에서는 돈 받은 날이 아니라 일을 끝낸 날의 매출로 봐요. 일이 ${md(df.completed)}(${(df.completed || '').slice(0, 4)}년)에 끝나서 이 ${wonKo(df.amount)}은 ${(df.completed || '').slice(0, 4)}년 매출이에요. 그래서 올해 매출에서는 빼고, 그해 신고 때 넣어요.` } : null,
+    asset ? { q:`${asset.name} 판 건 세금이 많이 늘어나요?`,
+      a:`판 돈 ${wonKo(asset.sale)}이 수입에 들어가지만, 장부에 남아 있던 값 ${wonKo(asset.cost - asset.accDep)}이 비용으로 같이 빠져서 실제로 늘어나는 건 ${wonKo(asset.sale - (asset.cost - asset.accDep))}이에요.${asset.ledgerGain ? ` 이 금액은 이미 장부에 이익으로 잡혀 있어서 따로 더 늘지 않아요.` : ''}` } : null
+  ];
+};
 // 2단계 화면 맨 위 요약
 STEPS[1].summary = r => { const d = r.detail; return { title:'총수입금액 요약', items:[
   { t:'장부 매출', v:won(d.bookTotal) },
@@ -2413,7 +3437,7 @@ function judgeStep4(){
     if (m.relType === 'parent' && !r.elderly && r.disabled) trap += ` ${r.age}세라 경로우대(70세)는 아니고 장애인 추가공제만 된다.`;
     return {
       id:'s4-' + m.name, tone: r.basic ? 'add' : 'none',
-      tag: (contradict || reasonWrong ? '함정 · ' : '') + (m.relType === 'self' ? '본인' : r.basic ? '공제 대상' : '공제 안 됨'),
+      tag: (contradict || reasonWrong ? '주의 · ' : '') + (m.relType === 'self' ? '본인' : r.basic ? '공제 대상' : '공제 안 됨'),
       k:`${m.rel} ${m.name}`,
       v:`${esc(verdict)}<small> · 인적공제 ${won(amount)}원</small>`,
       d, law: laws.join(' / '), trap,
