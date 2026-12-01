@@ -3426,12 +3426,12 @@ render();
 ====================================================================== -->
 <script>
 /* ---- [2] CASE 추가: 4단계 자료 · 가족 표 ---- */
-CASE.docs.push(
-  { id:'talk4',    step:4, label:'대표님 카톡 (가족·공제)',        keywords:['카톡','가족'] },
-  { id:'family',   step:4, label:'가족관계·주민등록 요약',          keywords:['가족관계'] },
-  { id:'famInc',   step:4, label:'가족 소득자료 (요약)',            keywords:['소득자료'] },
-  { id:'disCert',  step:4, label:'장애인증명서 2매 (요약)',         keywords:['장애인증명서'] },
-  { id:'famSheet', step:4, label:'부양가족 판정표 (작성용)',        keywords:['판정표'] }
+CASE.docs.push(   // 4단계 자료(범용 이름). id는 이전과 같게(판단 카드 출처가 이 id를 씀)
+  { id:'family',   step:4, label:'가족관계증명서·주민등록표', keywords:[['가족관계','주민등록']] },
+  { id:'famInc',   step:4, label:'가족 소득 자료 (원천징수영수증·지급명세서 등)', keywords:[['소득자료','소득 자료','원천징수','지급명세']], optional:true },
+  { id:'disCert',  step:4, label:'장애인증명서', keywords:[['장애인증명']], optional:true },
+  { id:'famSheet', step:4, label:'부양가족 판정표 (작성용)', keywords:[['판정표']], optional:true },
+  { id:'talk4',    step:4, label:'대표님 확인 자료 (카톡·메모)', keywords:[['카톡','메모']], optional:true }
 );
 CASE.step4 = {
   // relType: self 본인 · spouse 배우자 · child 직계비속 · parent 직계존속(배우자의 직계존속 포함) · sibling 형제자매(배우자의 형제자매 포함)
@@ -3470,6 +3470,115 @@ CASE.step4 = {
       notDependent:'가족관계 요약 비고 "부양가족 아님"',
       kakao:{ quote:'형도 부모님 공제는 안 받는다고 해요', claim:null, about:'형 본인이 아니라 부모님 중복공제에 관한 말 — 부친·모친 카드의 "가정"으로 반영(형의 연말정산 내역 확인 필요)' } }
   ]
+};
+
+/* ---- 4단계 자료 읽기 규칙 (이 실습 자료 양식에 맞춤 — 다른 양식은 화면 표에서 입력) ---- */
+const S4_REL = [['self','본인'], ['spouse','배우자'], ['child','자녀(직계비속)'], ['parent','부모(직계존속)'], ['sibling','형제자매']];
+const S4_INC = [['wage','근로소득'], ['daily','일용근로(분리과세)'], ['pension','공적연금'], ['otherSep','기타소득(분리과세 선택)'], ['other','기타소득(종합과세)']];
+const relTypeOf = rel => /본인/.test(rel) ? 'self' : /배우자|남편|아내|처$/.test(rel) ? 'spouse' : /자녀|장남|장녀|차남|차녀|아들|딸|손자|손녀/.test(rel) ? 'child'
+  : /부친|모친|장인|장모|시부|시모|아버지|어머니|조부|조모|부모/.test(rel) ? 'parent' : /형|누나|오빠|언니|동생|처제|처남|처형|시동생|시누|매|자매|형제/.test(rel) ? 'sibling' : 'sibling';
+Object.assign(CASE.readers, {
+  // 가족관계증명서·주민등록표 요약(PDF): "관계 성명 주민등록번호 주민등록 동거 여부 비고" 표
+  family: lines => {
+    if (!lines) return {};
+    const r = { info:{}, vals:{ family:[] } };
+    lines.forEach(l => {
+      const m = /^(\S+)\s+(\S{2,5})\s+(\d{2})(\d{2})(\d{2})-(\d)\S*\s*(.*)$/.exec(l); if (!m) return;
+      const [, rel, name, yy, mm, dd, g, rest] = m;
+      const cen = '1256'.includes(g) ? '19' : '20';
+      const live = (/^(본인|동거(?:\([^)]*\))?|별거(?:\([^)]*\))?)/.exec(rest) || [, ''])[1];
+      const died = /(\d{4}\.\s*\d{1,2}\.\s*\d{1,2})\.?\s*사망/.exec(rest);
+      r.vals.family.push({ rel, name, birth:`${cen}${yy}-${mm}-${dd}`, relType:relTypeOf(rel), live: live || '별거',
+        deceased: died ? ymd(died[1]) : '', notDep: /부양가족\s*아님/.test(rest) ? 'y' : 'n' });
+      if (rel === '본인') r.vals.selfGender = '1357'.includes(g) ? '남' : '여';
+    });
+    if (!r.vals.family.length) delete r.vals.family;
+    return r;
+  },
+  // 가족 소득 자료(PDF): "배우자 김가상 · 근로소득 원천징수영수증(요약)" 같은 머리줄 아래에 금액
+  famInc: lines => {
+    if (!lines) return {};
+    const r = { info:{}, vals:{ incomes:[], dups:[] } };
+    let cur = null;
+    lines.forEach(l => {
+      const h = /^(\S+)\s+(\S{2,5})\s*·\s*(.+)$/.exec(l);
+      if (h){ cur = { rel:h[1], name:h[2], what:h[3], used:false }; return; }
+      if (!cur || cur.used) return;
+      const w = cur.what;
+      if (/원천징수영수증|근로소득/.test(w) && !/일용/.test(w)){ const g = /총급여\s*([\d,]+)\s*원/.exec(l); if (g){ r.vals.incomes.push({ name:cur.name, kind:'wage', amount:toNum(g[1]), received:0, note:l.replace(/\s*\/?\s*총급여.*$/, '') }); cur.used = true; } }
+      else if (/일용/.test(w)){ const all = [...l.matchAll(/([\d,]+)\s*원/g)].map(x => toNum(x[1])); if (all.length){ r.vals.incomes.push({ name:cur.name, kind:'daily', amount:sum(all), received:0, note:'일용근로, 원천징수 종결' }); cur.used = true; } }
+      else if (/연금/.test(w)){ const t = /과세\s*대상\s*총연금액\s*([\d,]+)/.exec(l), q = /수령액\s*([\d,]+)/.exec(l); if (t){ r.vals.incomes.push({ name:cur.name, kind:'pension', amount:toNum(t[1]), received:q ? toNum(q[1]) : 0, note:'공적연금' }); cur.used = true; } }
+      else if (/기타소득/.test(w)){ const a = /기타소득금액\s*([\d,]+)/.exec(l), g = /원고료\s*([\d,]+)|지급액\s*([\d,]+)/.exec(l); if (a){ cur.inc = { name:cur.name, kind:'other', amount:toNum(a[1]), received:g ? toNum(g[1] || g[2]) : 0, note:'' }; r.vals.incomes.push(cur.inc); } }
+      if (cur.inc && /분리과세/.test(l)){ cur.inc.kind = 'otherSep'; cur.used = true; }
+      const d = /(\S+)\s+(\S{2,4})\s*\([^)]*\)\s*이\s.*연말정산에.*부양가족으로\s*신고/.exec(l);
+      if (d){ r.vals.dups.push({ name:cur.name, by:`${d[1]} ${d[2]}` }); cur.used = true; }
+    });
+    return r;
+  },
+  // 장애인증명서 요약(PDF): "박영자 (모친) 「장애인복지법」에 따른 장애인 심한 장애 2026.11.20."
+  disCert: lines => {
+    if (!lines) return {};
+    const r = { info:{}, vals:{ disabledList:[] } };
+    lines.forEach(l => {
+      const m = /^(\S{2,5})\s*\(([^)]+)\)\s+(.+?)\s+(심한\s*장애|심하지\s*않은\s*장애)\s+(\d{4}\.\s*\d{1,2}\.\s*\d{1,2})/.exec(l);
+      if (m) r.vals.disabledList.push({ name:m[1], basis:m[3].trim(), grade:m[4].replace(/\s+/g, ' '), issued:ymd(m[5]) });
+    });
+    return r;
+  }
+});
+
+/* ---- 4단계 판단에 쓰는 값 (화면 표) ---- */
+STEP_FIELDS[4] = [
+  { k:'family', label:'가족', doc:'family', kind:'rows', need:true, hint:'관계 구분·동거를 확인하세요 · 별거여도 부모(직계존속)·자녀는 공제될 수 있음',
+    cols:[ { k:'rel', label:'관계', type:'text', fit:true }, { k:'name', label:'성명', type:'text', w:'76px' }, { k:'birth', label:'생년월일', type:'date' },
+           { k:'relType', label:'구분', type:'select', w:'126px', options:() => S4_REL }, { k:'live', label:'동거', type:'text' },
+           { k:'deceased', label:'사망일', type:'date' }, { k:'notDep', label:'부양가족 아님', type:'select', w:'82px', options:() => [['n','아니오'], ['y','예']] } ] },
+  { k:'selfGender', label:'  └ 본인 성별 (부녀자공제)', doc:'family', kind:'select', options:() => [['남','남'], ['여','여']] },
+  { k:'selfHouseholder', label:'  └ 본인이 세대주인가요? (부녀자공제)', kind:'yn', def:true, defNote:'본인을 세대주로 봄', hint:'답하지 않으면 "예"로 가정' },
+  { k:'incomes', label:'가족 소득', doc:'famInc', kind:'rows', hint:'없으면 비워 둠 · 자료가 없는 성인 가족은 "소득 없음"으로 가정',
+    cols:[ { k:'name', label:'성명', type:'text', w:'76px' }, { k:'kind', label:'소득 종류', type:'select', w:'196px', options:() => S4_INC },
+           { k:'amount', label:'금액', type:'won', w:'112px' }, { k:'received', label:'수령·지급액', type:'won', w:'112px' }, { k:'note', label:'참고', type:'text' } ] },
+  { k:'dups', label:'다른 사람이 이미 공제한 가족', doc:'famInc', kind:'rows', hint:'없으면 비워 둠',
+    cols:[ { k:'name', label:'성명', type:'text', w:'90px' }, { k:'by', label:'공제한 사람', type:'text' } ] },
+  { k:'parentsClaimedElsewhere', label:'부모님을 다른 형제가 공제받나요?', kind:'yn', def:false, defNote:'다른 형제가 공제받지 않는다고 봄', hint:'답하지 않으면 "아니오"로 가정' },
+  { k:'disabledList', label:'장애인', doc:'disCert', kind:'rows', hint:'없으면 비워 둠',
+    cols:[ { k:'name', label:'성명', type:'text', w:'76px' }, { k:'basis', label:'근거', type:'text' }, { k:'grade', label:'장애 정도', type:'text', w:'120px' }, { k:'issued', label:'발급일', type:'date' } ] }
+];
+const SAMPLE_STEP4 = JSON.parse(JSON.stringify(CASE.step4));
+const S4_KIND_OUT = { wage:x => ({ kind:'근로', gross:x.amount, daily:false }), daily:x => ({ kind:'근로', gross:x.amount, daily:true }),
+  pension:x => ({ kind:'연금', public:true, received:x.received || x.amount, taxable:x.amount }),
+  otherSep:x => ({ kind:'기타', gross:x.received || x.amount, amount:x.amount, separate:true }), other:x => ({ kind:'기타', gross:x.received || x.amount, amount:x.amount, separate:false }) };
+STEP_HOOKS[4] = {
+  sample(){
+    const F = SAMPLE_STEP4.family, inKind = x => x.kind === '연금' ? 'pension' : x.kind === '기타' ? (x.separate ? 'otherSep' : 'other') : x.daily ? 'daily' : 'wage';
+    return { family:F.map(m => ({ rel:m.rel, name:m.name, birth:m.birth, relType:m.relType, live:m.live, deceased:m.deceased || '', notDep:m.notDependent ? 'y' : 'n' })),
+      selfGender:F.find(m => m.relType === 'self')?.gender || '남', selfHouseholder:!!F.find(m => m.relType === 'self')?.householder?.v,
+      incomes:F.flatMap(m => (m.income || []).map(x => ({ name:m.name, kind:inKind(x), amount:x.kind === '연금' ? x.taxable : x.kind === '기타' ? x.amount : x.gross, received:x.kind === '연금' ? x.received : x.kind === '기타' ? x.gross : 0, note:x.note || '' }))),
+      dups:F.filter(m => m.claimedByOther).map(m => ({ name:m.name, by:m.claimedByOther.by })),
+      parentsClaimedElsewhere:false,
+      disabledList:F.filter(m => m.disabled?.v).map(m => ({ name:m.name, basis:m.disabled.basis, grade:m.disabled.grade, issued:m.disabled.issued })) };
+  },
+  // 작업 화면: 판단(judgeStep4)·판정표가 쓰는 CASE.step4.family를 표의 값으로 만든다
+  apply(V){
+    const g = k => V[k]?.v, src = k => V[k]?.src || '가정';
+    const inc = g('incomes') || [], dups = g('dups') || [], dis = g('disabledList') || [];
+    const pce = g('parentsClaimedElsewhere');
+    CASE.step4 = { ...SAMPLE_STEP4, family:(g('family') || []).map(m => {
+      const self = m.relType === 'self', together = /^(동거|본인)/.test(m.live || '');
+      const myInc = inc.filter(x => x.name === m.name), d = dis.find(x => x.name === m.name), dup = dups.find(x => x.name === m.name);
+      const adult = ['spouse', 'parent', 'sibling'].includes(m.relType);
+      return { rel:m.rel || '', name:m.name || '', birth:m.birth || `${CASE.taxYear}-01-01`, relType:m.relType || 'sibling', live:m.live || '별거', registered:together,
+        ...(self ? { gender:g('selfGender') || '남', householder:{ v:g('selfHouseholder') !== false, src:src('selfHouseholder') } } : {}),
+        ...(myInc.length ? { income:myInc.map(x => ({ ...(S4_KIND_OUT[x.kind] || S4_KIND_OUT.wage)(x), note:x.note || '' })) } : {}),
+        ...(!self && !myInc.length && adult && m.notDep !== 'y' && !dup ? { incomeUnknown:{ src:'가정', note:`${m.rel} ${m.name}의 소득자료가 없어 소득이 없다고 가정 (확인 필요)` } } : {}),
+        ...(d ? { disabled:{ v:true, grade:d.grade || '', basis:d.basis || '장애인', issued:d.issued || '' } } : {}),
+        ...(m.deceased ? { deceased:m.deceased } : {}),
+        ...(dup ? { claimedByOther:{ by:dup.by, how:`${CASE.taxYear}년 귀속 연말정산 등에 부양가족으로 신고` } } : {}),
+        ...(m.relType === 'parent' && !dup ? { otherClaim:{ v:!!pce, src:src('parentsClaimedElsewhere') === '가정' ? '가정' : '입력', note:'부모님을 다른 형제가 공제받지 않는다고 봄 — 형제의 연말정산 부양가족 내역 확인 필요' } } : {}),
+        ...(m.relType === 'parent' && !dup && pce ? { claimedByOther:{ by:'다른 형제', how:'부모님을 공제' } } : {}),
+        ...(m.notDep === 'y' ? { notDependent:'가족관계 요약 비고 "부양가족 아님"' } : {}) };
+    }) };
+  }
 };
 
 /* ---- [1] TAX_RULES 추가: 4단계 인적공제 수치·조문 (MCP LAW 확인 2026-11-29) ---- */
@@ -3573,7 +3682,7 @@ function judgeMember(m){
     if (!ageOk) reasons.push('나이 요건 미충족');
     if (!inc.ok) reasons.push('소득금액 100만원 초과');
     if (!liveOk) reasons.push('동거 요건 미충족');
-    if (dup) reasons.push(`${m.claimedByOther.by}이(가) 이미 공제(${m.claimedByOther.how})`);
+    if (dup) reasons.push(`${m.claimedByOther.by}${josa(m.claimedByOther.by, '이', '가')} 이미 공제(${m.claimedByOther.how})`);
     if (notDep) reasons.push(m.notDependent);
   }
   return { m, age, by, ageOk, ageText, inc, liveOk, liveText, liveShort, dup, notDep, basic, elderly, disabled, childCredit, minAge, reasons };
@@ -3586,7 +3695,7 @@ function judgeStep4(){
   R.forEach(r => { if (r.m.incomeUnknown?.src === '가정') A.push(`${r.m.rel} ${r.m.name}: ${r.m.incomeUnknown.note}`); });
   const parentNote = S.family.find(m => m.otherClaim?.src === '가정')?.otherClaim.note;
   if (parentNote) A.push(`부친·모친: ${parentNote}`);
-  A.push('나이는 귀속연도(2026) − 출생연도로 계산 (법 제53조 제5항: 과세기간 중 해당 나이에 해당되는 날이 있으면 공제대상)');
+  A.push(`나이는 귀속연도(${CASE.taxYear}) − 출생연도로 계산 (법 제53조 제5항: 과세기간 중 해당 나이에 해당되는 날이 있으면 공제대상)`);
 
   // 부녀자(제51조①3호) · 한부모(6호) — 둘 다 해당하면 단서에 따라 한부모만 (종합소득금액은 사업소득금액만 있음)
   const self = R.find(r => r.m.relType === 'self'), hasSpouse = R.some(r => r.m.relType === 'spouse' && !r.m.deceased);
@@ -3633,7 +3742,7 @@ function judgeStep4(){
     if (m.disabled?.v) laws.push(L.disabledDef);
     if (m.relType === 'child') laws.push(L.childCredit, L.childRule);
     let trap = '';
-    if (k.quote) trap = `카톡 "${k.quote}" → `;
+    if (k.quote && (DEMO || state.steps[4]?.docs?.talk4)) trap = `카톡 "${k.quote}" → `;
     if (contradict) trap += k.claimChild !== undefined && k.claimChild !== r.childCredit
       ? `대표님 생각과 다름: 자녀세액공제 ${r.childCredit ? '됨' : '안 됨'}.`
       : `대표님 생각과 다름: ${r.basic ? '공제 됨' : '공제 안 됨'}${k.claimNote ? ` (${k.claimNote})` : ''}.`;
@@ -3646,8 +3755,10 @@ function judgeStep4(){
     };
     if (m.relType === 'spouse') trap += ' ' + special.spouse;
     if (special.child) trap += ' ' + special.child;
-    if (m.name === '한하나') trap += ' 장부 "급여" 12,000,000원을 장녀 근로소득으로 보면 공제가 안 되는데, 3단계에서 근무 사실이 없는 가사비용으로 부인했으므로 장녀의 소득이 아니다.';
-    if (m.relType === 'sibling' && m.disabled?.v) trap += ' 36세라 나이로는 안 되지만 장애인은 나이 제한이 없고, 원고료는 분리과세를 선택해 소득금액에서 빠진다.';
+    const paid = (CASE.step3?.payroll || []).find(p => p.name === m.name && !p.worked);   // 3단계에서 근무 없음으로 부인한 가족 급여
+    if (paid) trap += ` 장부 "급여" ${won(paid.amount)}원을 ${m.rel} 근로소득으로 보면 공제가 안 되는데, 3단계에서 근무 사실이 없는 가사비용으로 부인했으므로 ${m.rel}의 소득이 아니다.`;
+    if (m.relType === 'sibling' && m.disabled?.v && !(r.age <= P.siblingMaxAge || r.age >= P.siblingMinAge)) trap += ` ${r.age}세라 나이로는 안 되지만 장애인은 나이 제한이 없다.`;
+    if ((m.income || []).some(x => x.kind === '기타' && x.separate)) trap += ' 기타소득은 분리과세를 선택해 소득금액에서 빠진다.';
     if (m.relType === 'parent' && !r.elderly && r.disabled) trap += ` ${r.age}세라 경로우대(70세)는 아니고 장애인 추가공제만 된다.`;
     return {
       id:'s4-' + m.name, tone: r.basic ? 'add' : 'none',
@@ -3657,7 +3768,7 @@ function judgeStep4(){
       d, law: laws.join(' / '), trap,
       srcs:[{ src:'자료', doc:'family' }, ...(m.income ? [{ src:'자료', doc:'famInc' }] : []), ...(m.disabled ? [{ src:'자료', doc:'disCert' }] : []),
             ...(m.incomeUnknown ? [{ src:'가정', note:m.incomeUnknown.note }] : []), ...(m.otherClaim?.src === '가정' ? [{ src:'가정', note:m.otherClaim.note }] : []),
-            { src:'자료', doc:'talk4' }]
+            ...(DEMO || state.steps[4]?.docs?.talk4 ? [{ src:'자료', doc:'talk4' }] : [])]
     };
   });
 
@@ -3674,7 +3785,7 @@ function judgeStep4(){
        인적공제 합계 <b>${won(total)}</b>${total > s3.businessIncome ? ` → 종합소득금액 한도 ${won(capped)}` : ' (종합소득금액 이내)'}<br>
        자녀세액공제: ${R.filter(r => r.m.relType === 'child').map(r => `${r.m.name}(${r.by}년생, ${r.age}세) ${r.childCredit ? '대상' : '제외'}`).join(' · ')} → ${childN}명 ${won(childAmt)} (6단계 세액공제)`,
     law:`${L.basic}; ${L.extra}; ${L.womanSingle}; 소득세법 제51조 제4항(인적공제 한도); ${L.childCredit}; ${L.childRule}`,
-    trap:'카톡 "공제 받을 수 있는 건 다 넣어 주세요" — 가족 9명 중 기본공제는 7명. 장모는 처남이 이미 공제했고 형은 부양가족이 아니다. 둘째는 기본공제는 되지만 자녀세액공제는 안 된다.',
+    trap:`"공제 받을 수 있는 건 다 넣어 주세요" — 가족 ${R.length}명 중 기본공제는 ${basicN}명.${R.filter(r => !r.basic).map(r => ` ${r.m.rel} ${r.m.name}: ${r.reasons.join(', ') || '공제 안 됨'}.`).join('')}${R.filter(r => r.basic && r.m.relType === 'child' && !r.childCredit).map(r => ` ${r.m.rel} ${r.m.name}${josa(r.m.name, '은', '는')} 기본공제는 되지만 자녀세액공제는 안 된다.`).join('')}`,
     srcs:[{ src:'계산' }] });
 
   const handoff = {
@@ -3735,7 +3846,7 @@ function renderStep4(res, el){
 
 STEPS[3].judge = judgeStep4;
 STEPS[3].render = renderStep4;
-STEPS[3].desc = '가족 9명의 나이·소득·동거·중복 요건 → 기본공제·추가공제·자녀세액공제 → 부양가족 인적공제 판정표';
+STEPS[3].desc = '가족의 나이·소득·동거·중복 요건 → 기본공제·추가공제·자녀세액공제 → 부양가족 인적공제 판정표';
 
 /* ---- 4단계 대표님 예상 질문 ---- */
 CASE.faq[4] = [
@@ -3751,6 +3862,29 @@ CASE.faq[4] = [
     a:'돌아가신 해에도 원래는 공제받을 수 있어요. 그런데 처남이 회사 연말정산에서 먼저 공제받아서, 한 사람만 받을 수 있는 규칙 때문에 이번엔 안 돼요. 가족 공제는 7명 기본 1,050만원 + 아버지 100만원 + 어머니·처제 장애인 400만원 = 1,550만원이 소득에서 빠져요.',
     tip:'확인 부탁드릴 것: 어머니께 따로 소득이 있으신지, 형님이 부모님을 공제받지 않는 게 맞는지.' }
 ];
+
+// 작업 화면: 이 업체의 4단계 판단 결과로 만든 예상 질문 (최대 5개)
+FAQ_GEN[4] = res => {
+  const D = res.detail, R = D.R, P = TAX_RULES[CASE.taxYear].personal;
+  const who = r => `${r.m.rel} ${r.m.name}`;
+  const no = R.filter(r => !r.basic), sp = R.find(r => r.m.relType === 'spouse' && r.basic && (r.m.income || []).length);
+  const dead = R.find(r => r.m.deceased), kidNo = R.find(r => r.m.relType === 'child' && r.basic && !r.childCredit);
+  const away = R.find(r => r.m.relType === 'parent' && r.basic && !/^동거/.test(r.m.live));
+  return [
+    { q:'가족 중에 누가 공제돼요?',
+      a:`가족 ${R.length}명 중 ${D.basicN}명이 공제돼요(인적공제 ${wonKo(D.capped)}).${no.map(r => ` ${who(r)}${josa(r.m.name, '은', '는')} 공제가 안 돼요(${r.reasons.join(', ') || '요건이 안 됨'}).`).join('')}`,
+      tip: D.childN ? `자녀세액공제는 ${D.childN}명, ${wonKo(D.childAmt)}이에요(6단계에서 세금에서 바로 빼요).` : '' },
+    sp ? { q:`${sp.m.rel}${josa(sp.m.rel, '은', '는')} 일을 했는데 공제가 돼요?`,
+      a:`네. "일했으니 안 된다"가 아니라 1년 동안 받은 급여가 ${wonKo(P.wageOnlyMax)} 이하이고 다른 소득이 없으면 공제돼요. ${(sp.m.income || []).filter(x => x.kind === '근로' && !x.daily).map(x => wonKo(x.gross)).join(' + ') || ''} 받아서 기준 안이에요.` } : null,
+    dead ? { q:`${dead.m.rel}께서 돌아가셨는데 공제가 안 되나요?`,
+      a: dead.dup ? `돌아가신 해에도 공제는 받을 수 있어요. 다만 ${dead.m.claimedByOther.by}께서 이미 공제를 받아서, 한 사람을 두 번 공제할 수는 없어 이번에는 빠져요.`
+                  : `돌아가신 해에도 공제받을 수 있어요. 돌아가신 날 전날 상황으로 판단해요.` } : null,
+    kidNo ? { q:`${kidNo.m.name}도 자녀세액공제 되죠?`,
+      a:`${kidNo.m.name}${josa(kidNo.m.name, '은', '는')} 기본공제는 되지만, ${CASE.taxYear}년에 ${kidNo.age}세라 자녀세액공제 나이 기준(${kidNo.minAge}세 이상)에 안 맞아서 자녀세액공제는 안 돼요.` } : null,
+    away ? { q:'부모님은 따로 사시는데도 공제돼요?',
+      a:'네. 부모님은 사정상 따로 사셔도 생활비를 함께 대는 것으로 봐서 공제돼요. 다만 다른 형제분이 같은 부모님을 공제받으면 안 되니 한 번 확인해 주세요.' } : null
+  ].filter(Boolean).slice(0, 5);
+};
 
 /* ---- 4단계 화면 맨 위 요약: 인적공제 합계와 인원 ---- */
 STEPS[3].summary = r => { const h = r.handoff; return { title:'인적공제 요약', items:[
