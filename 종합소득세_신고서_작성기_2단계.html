@@ -97,24 +97,33 @@ button.danger{font:inherit;border:1px solid var(--bad);color:var(--bad);backgrou
 .vals .cnt,.info-box .cnt{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
 .info-box input.val{width:200px;font:inherit;padding:3px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea}
 .info-box input.val.int{width:90px}
-.val-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.vals{overflow-x:auto}
+.val-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.val-tbl > tbody > tr > th:nth-child(1){width:21%}
+.val-tbl > tbody > tr > th:nth-child(4){width:18%}
+.badge.src-file{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-weight:600}
 .val-tbl th,.val-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
 .val-tbl th{color:var(--sub);font-weight:600;font-size:12px}
-.val-tbl td.lb{white-space:pre}
+.val-tbl td.lb{white-space:pre-wrap;word-break:keep-all}
+.val-tbl td.hint{word-break:keep-all}
 .val-tbl td.hint{color:var(--sub);font-size:12px}
 .val-tbl tr.miss td{background:var(--bad-weak)}
 .val-tbl i.req{font-style:normal;font-size:10.5px;color:var(--bad);margin-left:4px}
 .val-tbl input.val{width:170px;font:inherit;padding:4px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea;text-align:right}
 .val-tbl input.val.int{width:70px}
 .val-tbl input.val.text{text-align:left}
+.val-tbl select.val{width:170px;font:inherit;padding:4px 6px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea}
+.val-tbl select.val:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl input.val.date{width:150px;text-align:left}
 .val-tbl tr.rows td.lb{white-space:normal;vertical-align:top;width:220px}
 .val-tbl tr.rows .rsrc{margin-top:4px}
-.val-tbl table.sub{border-collapse:collapse;width:100%;font-size:12.5px}
+.val-tbl table.sub{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
 .val-tbl table.sub th{font-size:11.5px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
 .val-tbl table.sub td{border:0;padding:3px 4px}
 .val-tbl .rc{width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid #e3c36a;border-radius:5px;background:#fffbea}
 .val-tbl .rc.won{text-align:right}
+.val-tbl table.sub td:last-child,.val-tbl table.sub th:last-child{width:34px;white-space:nowrap}
+.val-tbl button.lnk{white-space:nowrap}
 .val-tbl .rc:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl input.val:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl .seg.yn button:disabled{cursor:default}
@@ -206,7 +215,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:12.5px;color:var(--sub)}
 .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}   /* 판단 카드는 화면 폭과 무관하게 세로 한 줄 */
 .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px}
-.card .k{font-size:12.5px;color:var(--sub);font-weight:600}
+/* 카드 머리: 항목 이름(확정 테두리색을 연하게 깐 바탕) + 그 옆에 결과값, 같은 줄·굵게 */
+.card .head{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:#e3f2e9;border-radius:8px;padding:7px 12px}   /* 이름·결과값을 한 띠로 */
+.card .k{font-size:17px;color:var(--ink);font-weight:800;line-height:1.45}
+.card .k .badge.tag{font-size:12.5px;padding:2px 9px;vertical-align:2px}   /* 산입·불산입 등 구분 꼬리표 */
 .card .v{font-size:19px;font-weight:800;letter-spacing:-.01em}
 .card .v small{font-size:13px;font-weight:600;color:var(--sub)}
 .card .d{font-size:13px}
@@ -1010,9 +1022,9 @@ const STEP_FIELDS = {
     { k:'industries', label:'업종', doc:'pl', kind:'rows', need:true, hint:'과세·면세 업종 각 1개까지 · 기준 구분은 업종 이름으로 짐작했으니 확인하세요',
       check: v => ['vatTaxable','vatExempt'].every(src => v.filter(x => x.source === src).length <= 1),
       cols:[ { k:'name', label:'업종 이름', type:'text' },
-             { k:'group', label:'기준 구분', type:'select', options:() => Object.entries(RULES?.groups || {}).map(([g, x]) => [g, `${g} — ${x.label.split(',').slice(0, 2).join(',')} 등`]) },
-             { k:'source', label:'수입 구분', type:'select', options:() => [['vatTaxable','과세 (부가세 과세표준)'], ['vatExempt','면세 (면세수입금액)']] },
-             { k:'code', label:'업종코드', type:'text' } ] },   // 업종코드(기준경비율 코드): 서식52(2) ③칸 — 자료에 없으면 빈칸
+             { k:'group', label:'기준 구분', type:'select', w:'230px', options:() => Object.entries(RULES?.groups || {}).map(([g, x]) => [g, `${g} — ${x.label.split(',').slice(0, 2).join(',')} 등`]) },
+             { k:'source', label:'수입 구분', type:'select', w:'190px', options:() => [['vatTaxable','과세 (부가세 과세표준)'], ['vatExempt','면세 (면세수입금액)']] },
+             { k:'code', label:'업종코드', type:'text', w:'86px' } ] },   // 업종코드(기준경비율 코드): 서식52(2) ③칸 — 자료에 없으면 빈칸
     { k:'vat1Tax',     label:'1기 부가세 과세표준',                  doc:'vat', kind:'won', need:true },
     { k:'vat1Exempt',  label:'1기 면세수입금액',                     doc:'vat', kind:'won', need:true },
     { k:'vat1Asset',   label:'1기 과세표준 중 사업용 자산 매각액',     doc:'vat', kind:'won', hint:'없으면 0' },
@@ -1052,6 +1064,7 @@ function stepValues(n){
     const inp = st.input?.[f.k], rd = st.read?.[f.doc];
     if (inp !== undefined && inp !== '') out[f.k] = { v:inp, src:'입력' };
     else if (rd?.ok && rd.vals?.[f.k] !== undefined && rd.vals[f.k] !== null) out[f.k] = { v:rd.vals[f.k], src:'자료', doc:f.doc, file:rd.file };
+    else if (f.def !== undefined && (!f.defIf || f.defIf())) out[f.k] = { v:f.def, src:'가정', note:f.defNote || '' };   // 자료에 없으면 가정 값
     else if (f.kind === 'yn') out[f.k] = { v:false, src:'가정' };
     else if (f.kind === 'ynu') out[f.k] = { v:null, src:'가정' };
     else if (/없으면 0/.test(f.hint || '') && rd?.ok) out[f.k] = { v:0, src:'자료', doc:f.doc, file:rd.file, note:'자료에 언급 없음 → 0' };
@@ -1344,6 +1357,8 @@ function faqList(no){
   if (!state.steps[no]?.judged) return [{ q:'이 단계 예상 질문은 언제 나와요?', a:'[판단]을 누르면 이 업체의 판단 결과로 질문과 답을 만들어 드려요.' }];
   try { applyStepFacts(); return gen(STEPS[no - 1].judge()).filter(Boolean); } catch(e){ return []; }
 }
+/* 조사: 받침이 있으면 a(은·이·을), 없으면 b(는·가·를) — 한글이 아닌 끝 글자는 a */
+const josa = (w, a, b) => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? b : a; };
 /* 금액을 말로: 664,000,000 → "6억 6,400만원", 8,075,700 → "807만 5,700원" */
 function wonKo(n){
   n = Math.round(n || 0); const neg = n < 0; n = Math.abs(n);
@@ -1542,8 +1557,9 @@ function render(){
   p2.innerHTML = `<h3>판단 결과 <span class="cnt">확정 ${nConfirmed} / ${res.cards.length}</span></h3>
     <p class="hint" style="margin:-6px 0 12px">항목마다 내용을 검토하고 [확정]을 누르세요. 모두 확정해야 다음 단계로 넘어갈 수 있습니다.</p>
     <div class="cards">${res.cards.map(c => `
-    <div class="card ${st.confirmed[c.id] ? 'confirmed' : ''} ${c.tone ? 'tone-' + c.tone : ''}"><div class="k">${c.tag ? `<span class="badge tag">${esc(c.tag)}</span> ` : ''}${esc(c.k)}</div>
-      <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div>
+    <div class="card ${st.confirmed[c.id] ? 'confirmed' : ''} ${c.tone ? 'tone-' + c.tone : ''}">
+      <div class="head"><div class="k">${c.tag ? `<span class="badge tag">${esc(c.tag)}</span> ` : ''}${esc(c.k)}</div>
+        <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div></div>
       <div class="d">${c.d}</div>
       <div class="law"><b>근거 조문</b>${esc(c.law)}</div>
       <div class="trap"><b>주의</b>${esc(c.trap)}</div>
@@ -1634,7 +1650,7 @@ function readDoc(file, d, stepNo){
 const fmtVal = (f, v) => v === undefined || v === null || v === '' ? '' : f.kind === 'won' ? won(v) : String(v);
 function valuesPanelHtml(n){
   const V = stepValues(n), st = stepState(n);
-  const badge = x => !x ? '<span class="badge b-wait">비어 있음</span>' : x.src === '자료' ? `<span class="badge b-doc" title="${esc(x.file || '')}${x.note ? ' · ' + esc(x.note) : ''}">자료 · ${esc(docLabel(x.doc))}</span>` : srcBadge(x);
+  const badge = x => !x ? '<span class="badge b-wait">비어 있음</span>' : x.src === '자료' ? `<span class="badge b-doc src-file" title="${esc(docLabel(x.doc))}${x.note ? ' · ' + esc(x.note) : ''}">${esc(x.file || docLabel(x.doc))}</span>` : srcBadge(x);
   const cell = f => {
     const x = V[f.k], dis = DEMO ? 'disabled' : '';
     if (f.kind === 'yn' || f.kind === 'ynu'){
@@ -1642,6 +1658,7 @@ function valuesPanelHtml(n){
       return `<div class="seg yn">${opts.map(([v, lb]) => `<button data-yn="${f.k}" data-v="${v}" class="${DEMO ? (x?.v === v ? 'on got' : '') : cur === v ? 'on got' : ''}" ${dis}>${lb}</button>`).join('')}</div>`;
     }
     if (f.kind === 'date') return `<input type="date" class="val date" data-k="${f.k}" value="${esc(x?.v || '')}" ${dis}>`;
+    if (f.kind === 'select') return `<select class="val sel" data-k="${f.k}" ${dis}><option value=""></option>${f.options().map(([k, lb]) => `<option value="${esc(k)}" ${k === x?.v ? 'selected' : ''}>${esc(lb)}</option>`).join('')}</select>`;
     if (f.kind === 'text') return `<input class="val text" data-k="${f.k}" value="${esc(x?.v ?? '')}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
     return `<input class="val ${f.kind}" data-k="${f.k}" inputmode="numeric" value="${esc(fmtVal(f, x?.v))}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
   };
@@ -1656,7 +1673,10 @@ function valuesPanelHtml(n){
       if (c.type === 'won') return `<input class="rc won" inputmode="numeric" ${a} value="${esc(v === '' ? '' : won(v))}">`;
       return `<input class="rc" ${a} value="${esc(v)}">`;
     };
-    return `<table class="sub"><tr>${f.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>
+    const textW = t => [...String(t ?? '')].reduce((w, ch) => w + (/[ㄱ-힝]/.test(ch) ? 13 : 7), 0);
+    const colW = c => c.fit ? Math.max(textW(c.label), ...list.map(r => textW(r[c.k]))) + 13 + 18 + 'px'   // 가장 긴 글자 + 한 글자 여유
+      : c.w || ({ won:'118px', date:'132px', industry:'170px', select:'150px' })[c.type] || '';
+    return `<table class="sub"><colgroup>${f.cols.map(c => `<col${colW(c) ? ` style="width:${colW(c)}"` : ''}>`).join('')}<col style="width:38px"></colgroup><tr>${f.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>
       ${list.map((r, i) => `<tr>${f.cols.map(c => `<td>${inp(c, r, i)}</td>`).join('')}<td>${DEMO ? '' : `<button class="lnk" data-delrow="${f.k}" data-i="${i}">삭제</button>`}</td></tr>`).join('')
         || `<tr><td colspan="${f.cols.length + 1}" class="hint">없음</td></tr>`}
       </table>${DEMO ? '' : `<button class="lnk" data-addrow="${f.k}">+ 줄 추가</button>`}`;
@@ -1681,7 +1701,7 @@ function infoBoxHtml(){
   const diff = INFO_KEYS.filter(([k]) => fi[k] && String(fi[k].v) !== String(I[k] || ''));
   const srcOf = x => !x ? '<span class="hint">자료에서 찾지 못함 — 직접 입력</span>'
     : x.src === '입력' ? `<span class="badge b-input">입력</span> <button class="lnk" data-iundo title="${x.from ? '자료 값으로: ' + esc(x.from.v) : '입력값 지우기'}">되돌리기</button>`
-    : `<span class="badge b-doc" title="${esc(x.file || '')}">자료 · ${esc(docLabel(x.doc))}</span>`;
+    : `<span class="badge b-doc src-file" title="${esc(docLabel(x.doc))}">${esc(x.file || docLabel(x.doc))}</span>`;
   return `<div class="info-box ${diff.length ? '' : 'same'}"><b>자료에서 찾은 업체 정보</b> <span class="cnt">잘못 읽었으면 칸에서 고치세요</span>
     <table>${INFO_KEYS.map(([k, lb]) => { const x = fi[k], now = I[k] || '', same = x && String(x.v) === String(now);
       return `<tr data-ik="${k}"><td class="lb">${lb}</td>
@@ -1709,11 +1729,11 @@ function wireValuesPanel(el, n){
     keepY();
   });
   el.querySelectorAll('[data-iundo]').forEach(b => b.onclick = () => { delete st.infoInput[b.closest('tr').dataset.ik]; keepY(); });
-  el.querySelectorAll('input.val:not(.info)').forEach(inp => inp.onchange = () => {
+  el.querySelectorAll('input.val:not(.info), select.val').forEach(inp => inp.onchange = () => {
     const f = STEP_FIELDS[n].find(x => x.k === inp.dataset.k), raw = inp.value.trim();
     st.input ||= {};
     if (raw === '') delete st.input[f.k];
-    else if (f.kind === 'text' || f.kind === 'date') st.input[f.k] = raw;
+    else if (f.kind === 'text' || f.kind === 'date' || f.kind === 'select') st.input[f.k] = raw;
     else { const v = toNum(raw); if (v === null){ alert('숫자로 적어 주세요.'); inp.value = ''; return; } st.input[f.k] = v; }
     changed();
   });
@@ -2278,7 +2298,7 @@ button.secondary.sm{padding:5px 11px;font-size:12.5px}
 CASE.docs.push(   // 2단계 자료(범용 이름). {Y} = 귀속연도. id는 이전과 같게 둔다(판단 카드 출처가 이 id를 씀)
   { id:'ledger',   step:2, label:'{Y}년 계정별 원장 (사업용 자산을 판 경우)', keywords:[['계정별','원장','명세']], optional:true },
   { id:'catering', step:2, label:'계약서 (계약금·선수금을 받은 거래)',          keywords:[['계약서']], optional:true },
-  { id:'vat2',     step:2, label:'{Y}년 부가세 신고서 (1단계 자료 다시 넣기)',   keywords:[['부가세','부가가치세']] }
+  { id:'vat2',     step:2, label:'{Y}년 부가세 신고서',   keywords:[['부가세','부가가치세']] }
 );
 CASE.business.bizNo = { v:'', src:'자료', note:'사업자등록번호 — 자료에 없어 빈칸' };
 CASE.step2 = {
@@ -2374,7 +2394,7 @@ Object.assign(CASE.readers, {
 });
 
 /* ---- 2단계 판단에 쓰는 값 (화면 표) ---- */
-const S2_ROW = [{ k:'name', label:'이름', type:'text' }, { k:'industry', label:'업종', type:'industry' }, { k:'amount', label:'금액', type:'won' }];
+const S2_ROW = [{ k:'name', label:'이름', type:'text' }, { k:'industry', label:'업종', type:'industry', w:'180px' }, { k:'amount', label:'금액', type:'won', w:'118px' }];
 STEP_FIELDS[2] = [
   { k:'omitted',  label:'장부에 빠진 매출 (부가세 수정신고 등)', doc:'vat2', kind:'rows', cols:S2_ROW, hint:'없으면 비워 둠' },
   { k:'deferred', label:'받았지만 다음 해 귀속 (계약금·선수금)', doc:'catering', kind:'rows', hint:'없으면 비워 둠 · 용역 완료일이 다음 해인 것',
@@ -2721,9 +2741,9 @@ FAQ_GEN[2] = res => {
                                     : '장부 매출을 그대로 써요. 더하거나 뺄 것이 없었어요.' },
     cardT ? { q:'카드 결제 받아서 부가세를 깎아준 것도 수입이에요?',
       a:`네. 원래 내야 할 부가세에서 ${wonKo(cardT)}을 덜 냈으니 그만큼 대표님 주머니에 돈이 남은 셈이에요. 그래서 소득세에서는 이걸 수입으로 봐요. 장부에는 매출로 잡혀 있지 않아서 저희가 더했어요.` } : null,
-    om ? { q:`${om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')}은 부가세 수정신고 때 이미 냈는데 또 넣어요?`,
+    om ? { q:`${om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')}${josa(om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출'), '은', '는')} 부가세 수정신고 때 이미 냈는데 또 넣어요?`,
       a:`부가세와 소득세는 다른 세금이에요. 부가세는 수정신고로 해결됐지만, 장부에 매출로 안 들어가 있어서 소득세 계산에도 ${wonKo(om.amount)}을 넣어야 해요. 빠뜨리면 나중에 매출 누락으로 가산세가 붙을 수 있어요.` } : null,
-    df ? { q:`${df.name.replace(/\(\d{4}년 귀속\)$/, '')}은 ${md(df.received)}에 받았는데 왜 올해 매출이 아니에요?`,
+    df ? { q:`${df.name.replace(/\(\d{4}년 귀속\)$/, '')}${josa(df.name.replace(/\(\d{4}년 귀속\)$/, ''), '은', '는')} ${md(df.received)}에 받았는데 왜 올해 매출이 아니에요?`,
       a:`세금에서는 돈 받은 날이 아니라 일을 끝낸 날의 매출로 봐요. 일이 ${md(df.completed)}(${(df.completed || '').slice(0, 4)}년)에 끝나서 이 ${wonKo(df.amount)}은 ${(df.completed || '').slice(0, 4)}년 매출이에요. 그래서 올해 매출에서는 빼고, 그해 신고 때 넣어요.` } : null,
     asset ? { q:`${asset.name} 판 건 세금이 많이 늘어나요?`,
       a:`판 돈 ${wonKo(asset.sale)}이 수입에 들어가지만, 장부에 남아 있던 값 ${wonKo(asset.cost - asset.accDep)}이 비용으로 같이 빠져서 실제로 늘어나는 건 ${wonKo(asset.sale - (asset.cost - asset.accDep))}이에요.${asset.ledgerGain ? ` 이 금액은 이미 장부에 이익으로 잡혀 있어서 따로 더 늘지 않아요.` : ''}` } : null

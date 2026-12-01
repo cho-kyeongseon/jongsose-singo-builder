@@ -142,24 +142,33 @@ button.danger{font:inherit;border:1px solid var(--bad);color:var(--bad);backgrou
 .vals .cnt,.info-box .cnt{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
 .info-box input.val{width:200px;font:inherit;padding:3px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea}
 .info-box input.val.int{width:90px}
-.val-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.vals{overflow-x:auto}
+.val-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.val-tbl > tbody > tr > th:nth-child(1){width:21%}
+.val-tbl > tbody > tr > th:nth-child(4){width:18%}
+.badge.src-file{max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-weight:600}
 .val-tbl th,.val-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
 .val-tbl th{color:var(--sub);font-weight:600;font-size:12px}
-.val-tbl td.lb{white-space:pre}
+.val-tbl td.lb{white-space:pre-wrap;word-break:keep-all}
+.val-tbl td.hint{word-break:keep-all}
 .val-tbl td.hint{color:var(--sub);font-size:12px}
 .val-tbl tr.miss td{background:var(--bad-weak)}
 .val-tbl i.req{font-style:normal;font-size:10.5px;color:var(--bad);margin-left:4px}
 .val-tbl input.val{width:170px;font:inherit;padding:4px 8px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea;text-align:right}
 .val-tbl input.val.int{width:70px}
 .val-tbl input.val.text{text-align:left}
+.val-tbl select.val{width:170px;font:inherit;padding:4px 6px;border:1px solid #e3c36a;border-radius:6px;background:#fffbea}
+.val-tbl select.val:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl input.val.date{width:150px;text-align:left}
 .val-tbl tr.rows td.lb{white-space:normal;vertical-align:top;width:220px}
 .val-tbl tr.rows .rsrc{margin-top:4px}
-.val-tbl table.sub{border-collapse:collapse;width:100%;font-size:12.5px}
+.val-tbl table.sub{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
 .val-tbl table.sub th{font-size:11.5px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);padding:3px 4px;text-align:left}
 .val-tbl table.sub td{border:0;padding:3px 4px}
 .val-tbl .rc{width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid #e3c36a;border-radius:5px;background:#fffbea}
 .val-tbl .rc.won{text-align:right}
+.val-tbl table.sub td:last-child,.val-tbl table.sub th:last-child{width:34px;white-space:nowrap}
+.val-tbl button.lnk{white-space:nowrap}
 .val-tbl .rc:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl input.val:disabled{background:#f6f7f9;border-color:var(--line);color:var(--ink)}
 .val-tbl .seg.yn button:disabled{cursor:default}
@@ -251,7 +260,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:12.5px;color:var(--sub)}
 .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}   /* 판단 카드는 화면 폭과 무관하게 세로 한 줄 */
 .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px}
-.card .k{font-size:12.5px;color:var(--sub);font-weight:600}
+/* 카드 머리: 항목 이름(확정 테두리색을 연하게 깐 바탕) + 그 옆에 결과값, 같은 줄·굵게 */
+.card .head{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:#e3f2e9;border-radius:8px;padding:7px 12px}   /* 이름·결과값을 한 띠로 */
+.card .k{font-size:17px;color:var(--ink);font-weight:800;line-height:1.45}
+.card .k .badge.tag{font-size:12.5px;padding:2px 9px;vertical-align:2px}   /* 산입·불산입 등 구분 꼬리표 */
 .card .v{font-size:19px;font-weight:800;letter-spacing:-.01em}
 .card .v small{font-size:13px;font-weight:600;color:var(--sub)}
 .card .d{font-size:13px}
@@ -1055,9 +1067,9 @@ const STEP_FIELDS = {
     { k:'industries', label:'업종', doc:'pl', kind:'rows', need:true, hint:'과세·면세 업종 각 1개까지 · 기준 구분은 업종 이름으로 짐작했으니 확인하세요',
       check: v => ['vatTaxable','vatExempt'].every(src => v.filter(x => x.source === src).length <= 1),
       cols:[ { k:'name', label:'업종 이름', type:'text' },
-             { k:'group', label:'기준 구분', type:'select', options:() => Object.entries(RULES?.groups || {}).map(([g, x]) => [g, `${g} — ${x.label.split(',').slice(0, 2).join(',')} 등`]) },
-             { k:'source', label:'수입 구분', type:'select', options:() => [['vatTaxable','과세 (부가세 과세표준)'], ['vatExempt','면세 (면세수입금액)']] },
-             { k:'code', label:'업종코드', type:'text' } ] },   // 업종코드(기준경비율 코드): 서식52(2) ③칸 — 자료에 없으면 빈칸
+             { k:'group', label:'기준 구분', type:'select', w:'230px', options:() => Object.entries(RULES?.groups || {}).map(([g, x]) => [g, `${g} — ${x.label.split(',').slice(0, 2).join(',')} 등`]) },
+             { k:'source', label:'수입 구분', type:'select', w:'190px', options:() => [['vatTaxable','과세 (부가세 과세표준)'], ['vatExempt','면세 (면세수입금액)']] },
+             { k:'code', label:'업종코드', type:'text', w:'86px' } ] },   // 업종코드(기준경비율 코드): 서식52(2) ③칸 — 자료에 없으면 빈칸
     { k:'vat1Tax',     label:'1기 부가세 과세표준',                  doc:'vat', kind:'won', need:true },
     { k:'vat1Exempt',  label:'1기 면세수입금액',                     doc:'vat', kind:'won', need:true },
     { k:'vat1Asset',   label:'1기 과세표준 중 사업용 자산 매각액',     doc:'vat', kind:'won', hint:'없으면 0' },
@@ -1097,6 +1109,7 @@ function stepValues(n){
     const inp = st.input?.[f.k], rd = st.read?.[f.doc];
     if (inp !== undefined && inp !== '') out[f.k] = { v:inp, src:'입력' };
     else if (rd?.ok && rd.vals?.[f.k] !== undefined && rd.vals[f.k] !== null) out[f.k] = { v:rd.vals[f.k], src:'자료', doc:f.doc, file:rd.file };
+    else if (f.def !== undefined && (!f.defIf || f.defIf())) out[f.k] = { v:f.def, src:'가정', note:f.defNote || '' };   // 자료에 없으면 가정 값
     else if (f.kind === 'yn') out[f.k] = { v:false, src:'가정' };
     else if (f.kind === 'ynu') out[f.k] = { v:null, src:'가정' };
     else if (/없으면 0/.test(f.hint || '') && rd?.ok) out[f.k] = { v:0, src:'자료', doc:f.doc, file:rd.file, note:'자료에 언급 없음 → 0' };
@@ -1389,6 +1402,8 @@ function faqList(no){
   if (!state.steps[no]?.judged) return [{ q:'이 단계 예상 질문은 언제 나와요?', a:'[판단]을 누르면 이 업체의 판단 결과로 질문과 답을 만들어 드려요.' }];
   try { applyStepFacts(); return gen(STEPS[no - 1].judge()).filter(Boolean); } catch(e){ return []; }
 }
+/* 조사: 받침이 있으면 a(은·이·을), 없으면 b(는·가·를) — 한글이 아닌 끝 글자는 a */
+const josa = (w, a, b) => { const c = String(w).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? b : a; };
 /* 금액을 말로: 664,000,000 → "6억 6,400만원", 8,075,700 → "807만 5,700원" */
 function wonKo(n){
   n = Math.round(n || 0); const neg = n < 0; n = Math.abs(n);
@@ -1587,8 +1602,9 @@ function render(){
   p2.innerHTML = `<h3>판단 결과 <span class="cnt">확정 ${nConfirmed} / ${res.cards.length}</span></h3>
     <p class="hint" style="margin:-6px 0 12px">항목마다 내용을 검토하고 [확정]을 누르세요. 모두 확정해야 다음 단계로 넘어갈 수 있습니다.</p>
     <div class="cards">${res.cards.map(c => `
-    <div class="card ${st.confirmed[c.id] ? 'confirmed' : ''} ${c.tone ? 'tone-' + c.tone : ''}"><div class="k">${c.tag ? `<span class="badge tag">${esc(c.tag)}</span> ` : ''}${esc(c.k)}</div>
-      <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div>
+    <div class="card ${st.confirmed[c.id] ? 'confirmed' : ''} ${c.tone ? 'tone-' + c.tone : ''}">
+      <div class="head"><div class="k">${c.tag ? `<span class="badge tag">${esc(c.tag)}</span> ` : ''}${esc(c.k)}</div>
+        <div class="v">${c.yes === undefined ? c.v : `<span class="badge ${c.yes ? 'b-yes' : 'b-no'}" style="font-size:15px">${c.v}</span>`}</div></div>
       <div class="d">${c.d}</div>
       <div class="law"><b>근거 조문</b>${esc(c.law)}</div>
       <div class="trap"><b>주의</b>${esc(c.trap)}</div>
@@ -1679,7 +1695,7 @@ function readDoc(file, d, stepNo){
 const fmtVal = (f, v) => v === undefined || v === null || v === '' ? '' : f.kind === 'won' ? won(v) : String(v);
 function valuesPanelHtml(n){
   const V = stepValues(n), st = stepState(n);
-  const badge = x => !x ? '<span class="badge b-wait">비어 있음</span>' : x.src === '자료' ? `<span class="badge b-doc" title="${esc(x.file || '')}${x.note ? ' · ' + esc(x.note) : ''}">자료 · ${esc(docLabel(x.doc))}</span>` : srcBadge(x);
+  const badge = x => !x ? '<span class="badge b-wait">비어 있음</span>' : x.src === '자료' ? `<span class="badge b-doc src-file" title="${esc(docLabel(x.doc))}${x.note ? ' · ' + esc(x.note) : ''}">${esc(x.file || docLabel(x.doc))}</span>` : srcBadge(x);
   const cell = f => {
     const x = V[f.k], dis = DEMO ? 'disabled' : '';
     if (f.kind === 'yn' || f.kind === 'ynu'){
@@ -1687,6 +1703,7 @@ function valuesPanelHtml(n){
       return `<div class="seg yn">${opts.map(([v, lb]) => `<button data-yn="${f.k}" data-v="${v}" class="${DEMO ? (x?.v === v ? 'on got' : '') : cur === v ? 'on got' : ''}" ${dis}>${lb}</button>`).join('')}</div>`;
     }
     if (f.kind === 'date') return `<input type="date" class="val date" data-k="${f.k}" value="${esc(x?.v || '')}" ${dis}>`;
+    if (f.kind === 'select') return `<select class="val sel" data-k="${f.k}" ${dis}><option value=""></option>${f.options().map(([k, lb]) => `<option value="${esc(k)}" ${k === x?.v ? 'selected' : ''}>${esc(lb)}</option>`).join('')}</select>`;
     if (f.kind === 'text') return `<input class="val text" data-k="${f.k}" value="${esc(x?.v ?? '')}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
     return `<input class="val ${f.kind}" data-k="${f.k}" inputmode="numeric" value="${esc(fmtVal(f, x?.v))}" placeholder="${esc(f.hint || '입력')}" ${dis}>`;
   };
@@ -1701,7 +1718,10 @@ function valuesPanelHtml(n){
       if (c.type === 'won') return `<input class="rc won" inputmode="numeric" ${a} value="${esc(v === '' ? '' : won(v))}">`;
       return `<input class="rc" ${a} value="${esc(v)}">`;
     };
-    return `<table class="sub"><tr>${f.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>
+    const textW = t => [...String(t ?? '')].reduce((w, ch) => w + (/[ㄱ-힝]/.test(ch) ? 13 : 7), 0);
+    const colW = c => c.fit ? Math.max(textW(c.label), ...list.map(r => textW(r[c.k]))) + 13 + 18 + 'px'   // 가장 긴 글자 + 한 글자 여유
+      : c.w || ({ won:'118px', date:'132px', industry:'170px', select:'150px' })[c.type] || '';
+    return `<table class="sub"><colgroup>${f.cols.map(c => `<col${colW(c) ? ` style="width:${colW(c)}"` : ''}>`).join('')}<col style="width:38px"></colgroup><tr>${f.cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr>
       ${list.map((r, i) => `<tr>${f.cols.map(c => `<td>${inp(c, r, i)}</td>`).join('')}<td>${DEMO ? '' : `<button class="lnk" data-delrow="${f.k}" data-i="${i}">삭제</button>`}</td></tr>`).join('')
         || `<tr><td colspan="${f.cols.length + 1}" class="hint">없음</td></tr>`}
       </table>${DEMO ? '' : `<button class="lnk" data-addrow="${f.k}">+ 줄 추가</button>`}`;
@@ -1726,7 +1746,7 @@ function infoBoxHtml(){
   const diff = INFO_KEYS.filter(([k]) => fi[k] && String(fi[k].v) !== String(I[k] || ''));
   const srcOf = x => !x ? '<span class="hint">자료에서 찾지 못함 — 직접 입력</span>'
     : x.src === '입력' ? `<span class="badge b-input">입력</span> <button class="lnk" data-iundo title="${x.from ? '자료 값으로: ' + esc(x.from.v) : '입력값 지우기'}">되돌리기</button>`
-    : `<span class="badge b-doc" title="${esc(x.file || '')}">자료 · ${esc(docLabel(x.doc))}</span>`;
+    : `<span class="badge b-doc src-file" title="${esc(docLabel(x.doc))}">${esc(x.file || docLabel(x.doc))}</span>`;
   return `<div class="info-box ${diff.length ? '' : 'same'}"><b>자료에서 찾은 업체 정보</b> <span class="cnt">잘못 읽었으면 칸에서 고치세요</span>
     <table>${INFO_KEYS.map(([k, lb]) => { const x = fi[k], now = I[k] || '', same = x && String(x.v) === String(now);
       return `<tr data-ik="${k}"><td class="lb">${lb}</td>
@@ -1754,11 +1774,11 @@ function wireValuesPanel(el, n){
     keepY();
   });
   el.querySelectorAll('[data-iundo]').forEach(b => b.onclick = () => { delete st.infoInput[b.closest('tr').dataset.ik]; keepY(); });
-  el.querySelectorAll('input.val:not(.info)').forEach(inp => inp.onchange = () => {
+  el.querySelectorAll('input.val:not(.info), select.val').forEach(inp => inp.onchange = () => {
     const f = STEP_FIELDS[n].find(x => x.k === inp.dataset.k), raw = inp.value.trim();
     st.input ||= {};
     if (raw === '') delete st.input[f.k];
-    else if (f.kind === 'text' || f.kind === 'date') st.input[f.k] = raw;
+    else if (f.kind === 'text' || f.kind === 'date' || f.kind === 'select') st.input[f.k] = raw;
     else { const v = toNum(raw); if (v === null){ alert('숫자로 적어 주세요.'); inp.value = ''; return; } st.input[f.k] = v; }
     changed();
   });
@@ -2323,7 +2343,7 @@ button.secondary.sm{padding:5px 11px;font-size:12.5px}
 CASE.docs.push(   // 2단계 자료(범용 이름). {Y} = 귀속연도. id는 이전과 같게 둔다(판단 카드 출처가 이 id를 씀)
   { id:'ledger',   step:2, label:'{Y}년 계정별 원장 (사업용 자산을 판 경우)', keywords:[['계정별','원장','명세']], optional:true },
   { id:'catering', step:2, label:'계약서 (계약금·선수금을 받은 거래)',          keywords:[['계약서']], optional:true },
-  { id:'vat2',     step:2, label:'{Y}년 부가세 신고서 (1단계 자료 다시 넣기)',   keywords:[['부가세','부가가치세']] }
+  { id:'vat2',     step:2, label:'{Y}년 부가세 신고서',   keywords:[['부가세','부가가치세']] }
 );
 CASE.business.bizNo = { v:'', src:'자료', note:'사업자등록번호 — 자료에 없어 빈칸' };
 CASE.step2 = {
@@ -2419,7 +2439,7 @@ Object.assign(CASE.readers, {
 });
 
 /* ---- 2단계 판단에 쓰는 값 (화면 표) ---- */
-const S2_ROW = [{ k:'name', label:'이름', type:'text' }, { k:'industry', label:'업종', type:'industry' }, { k:'amount', label:'금액', type:'won' }];
+const S2_ROW = [{ k:'name', label:'이름', type:'text' }, { k:'industry', label:'업종', type:'industry', w:'180px' }, { k:'amount', label:'금액', type:'won', w:'118px' }];
 STEP_FIELDS[2] = [
   { k:'omitted',  label:'장부에 빠진 매출 (부가세 수정신고 등)', doc:'vat2', kind:'rows', cols:S2_ROW, hint:'없으면 비워 둠' },
   { k:'deferred', label:'받았지만 다음 해 귀속 (계약금·선수금)', doc:'catering', kind:'rows', hint:'없으면 비워 둠 · 용역 완료일이 다음 해인 것',
@@ -2766,9 +2786,9 @@ FAQ_GEN[2] = res => {
                                     : '장부 매출을 그대로 써요. 더하거나 뺄 것이 없었어요.' },
     cardT ? { q:'카드 결제 받아서 부가세를 깎아준 것도 수입이에요?',
       a:`네. 원래 내야 할 부가세에서 ${wonKo(cardT)}을 덜 냈으니 그만큼 대표님 주머니에 돈이 남은 셈이에요. 그래서 소득세에서는 이걸 수입으로 봐요. 장부에는 매출로 잡혀 있지 않아서 저희가 더했어요.` } : null,
-    om ? { q:`${om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')}은 부가세 수정신고 때 이미 냈는데 또 넣어요?`,
+    om ? { q:`${om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출')}${josa(om.name.replace(/^매출누락\((.+?), 수정신고\)$/, '$1 매출'), '은', '는')} 부가세 수정신고 때 이미 냈는데 또 넣어요?`,
       a:`부가세와 소득세는 다른 세금이에요. 부가세는 수정신고로 해결됐지만, 장부에 매출로 안 들어가 있어서 소득세 계산에도 ${wonKo(om.amount)}을 넣어야 해요. 빠뜨리면 나중에 매출 누락으로 가산세가 붙을 수 있어요.` } : null,
-    df ? { q:`${df.name.replace(/\(\d{4}년 귀속\)$/, '')}은 ${md(df.received)}에 받았는데 왜 올해 매출이 아니에요?`,
+    df ? { q:`${df.name.replace(/\(\d{4}년 귀속\)$/, '')}${josa(df.name.replace(/\(\d{4}년 귀속\)$/, ''), '은', '는')} ${md(df.received)}에 받았는데 왜 올해 매출이 아니에요?`,
       a:`세금에서는 돈 받은 날이 아니라 일을 끝낸 날의 매출로 봐요. 일이 ${md(df.completed)}(${(df.completed || '').slice(0, 4)}년)에 끝나서 이 ${wonKo(df.amount)}은 ${(df.completed || '').slice(0, 4)}년 매출이에요. 그래서 올해 매출에서는 빼고, 그해 신고 때 넣어요.` } : null,
     asset ? { q:`${asset.name} 판 건 세금이 많이 늘어나요?`,
       a:`판 돈 ${wonKo(asset.sale)}이 수입에 들어가지만, 장부에 남아 있던 값 ${wonKo(asset.cost - asset.accDep)}이 비용으로 같이 빠져서 실제로 늘어나는 건 ${wonKo(asset.sale - (asset.cost - asset.accDep))}이에요.${asset.ledgerGain ? ` 이 금액은 이미 장부에 이익으로 잡혀 있어서 따로 더 늘지 않아요.` : ''}` } : null
@@ -2798,14 +2818,14 @@ render();
 ====================================================================== -->
 <script>
 /* ---- [2] CASE 추가: 3단계 자료·사실값 ---- */
-CASE.docs.push(
-  { id:'fixed',   step:3, label:'고정자산 감가상각방법 신고내용',          keywords:['감가상각'] },
-  { id:'rent',    step:3, label:'승용차 렌트계약서 (요약)',                keywords:['렌트'] },
-  { id:'ins',     step:3, label:'국민연금·건강보험·노란우산 납입확인',      keywords:['노란우산'] },
-  { id:'penalty', step:3, label:'과태료 고지서·화재보험 증권',             keywords:['과태료'] },
-  { id:'card',    step:3, label:'사업용카드·영수증 발췌 (대표님 표시)',     keywords:['사업용카드'] },
-  { id:'ledger3', step:3, label:'계정별 명세 (2026년) — 2단계 자료 재사용', keywords:['계정별'] },
-  { id:'talk3',   step:3, label:'대표님 카톡 (사업·장부) — 1단계 자료 재사용', keywords:['카톡','사업'] }
+CASE.docs.push(   // 3단계 자료(범용 이름). {Y} = 귀속연도. id는 이전과 같게(판단 카드 출처가 이 id를 씀)
+  { id:'ledger3', step:3, label:'{Y}년 계정별 원장', keywords:[['계정별','원장','명세']] },
+  { id:'fixed',   step:3, label:'감가상각방법·내용연수 신고 내용', keywords:[['감가상각','내용연수']], orInput:'deprMethod' },
+  { id:'rent',    step:3, label:'업무용 승용차 렌트·리스 계약서 (승용차가 있는 경우)', keywords:[['렌트','리스','대여']], optional:true },
+  { id:'ins',     step:3, label:'국민연금·건강보험·노란우산 납입 확인', keywords:[['노란우산','국민연금','건강보험']], optional:true },
+  { id:'penalty', step:3, label:'과태료 고지서·보험 증권 등 증빙', keywords:[['과태료','증권','고지서']], optional:true },
+  { id:'card',    step:3, label:'사업용 카드 사용내역 (대표님이 개인 사용 표시)', keywords:[['사업용카드','카드']], optional:true },
+  { id:'talk3',   step:3, label:'대표님 확인 자료 (카톡·메모)', keywords:[['카톡','메모']], optional:true }
 );
 CASE.step3 = {
   // 급여 시트 (03) — relation: 본인 · 가족(관계) · 직원
@@ -2862,7 +2882,163 @@ CASE.step3 = {
   }
 };
 
+/* ---- 3단계 자료 읽기 규칙 (이 실습 자료 양식에 맞춤 — 다른 양식은 화면 표에서 입력) ---- */
+const S3_KIND = [['incomeTax','소득세·지방소득세 (불산입)'], ['penalty','벌금·과태료 (불산입)'], ['pension','대표 본인 국민연금 (소득공제)'], ['health','대표 본인 건강보험료 (인정)'], ['ok','그 밖의 세금·공과 (인정)']];
+const S3_REL = [['본인','대표 본인'], ['직원','직원'], ['배우자','배우자'], ['자녀','자녀'], ['부모','부모'], ['기타가족','그 밖의 가족']];
+const periodOf = t => { const m = /(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*~\s*(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})/.exec(t || ''); return m ? [ymd(`${m[1]}.${m[2]}.${m[3]}`), ymd(`${m[4]}.${m[5]}.${m[6]}`)] : null; };
+Object.assign(CASE.readers, {
+  // 계정별 원장(엑셀): 시트 이름·머리글로 찾는다
+  ledger3: (lines, sheets) => {
+    if (!sheets) return {};
+    const r = { info:{}, vals:{} }, names = Object.keys(sheets);
+    const tbl = (re, head) => { const n = names.find(x => re.test(x) && sheetTable(sheets[x], head).length); return n ? { name:n, rows:sheetTable(sheets[n], head) } : null; };
+    const pay = tbl(/급여|인건비/, ['성명']);
+    if (pay) r.vals.payroll = pay.rows.map(x => {
+      const role = String(x['관계·직무'] ?? x['관계'] ?? x['직무'] ?? ''), note = String(x['비고'] ?? '');
+      const rel = /대표|본인/.test(role) ? '본인' : /배우자|남편|아내|집사람/.test(role) ? '배우자' : /딸|아들|자녀/.test(role) ? '자녀' : /부친|모친|아버지|어머니|부모/.test(role) ? '부모' : '직원';
+      return { name:String(x['성명']).trim(), relation:rel, role, amount:toNum(x['연간지급액'] ?? x['지급액'] ?? x['금액']) || 0,
+        worked: /없음|안\s*나|못\s*나|근무\s*안/.test(note) ? 'n' : 'y', evidence:note };
+    });
+    const tx = tbl(/세금과공과/, ['내용','금액']);
+    if (tx) r.vals.taxes = tx.rows.map(x => {
+      const d = String(x['내용']);
+      const kind = /소득세/.test(d) ? 'incomeTax' : /과태료|벌금|과료|가산금/.test(d) ? 'penalty' : /국민연금/.test(d) && /대표|본인|지역/.test(d) ? 'pension' : /건강보험/.test(d) && /대표|본인|지역/.test(d) ? 'health' : 'ok';
+      const dt = String(x['일자'] ?? ''); return { date: ymd(dt) || dt, desc:d, payee:String(x['지급처'] ?? ''), amount:toNum(x['금액']) || 0, kind };
+    });
+    // 가사경비: 비용 시트에서 가족·자녀·개인 지출로 적힌 줄
+    const skip = /매출|매입|급여|세금과공과|감가상각|유형자산|부가세|기업업무|접대/;
+    r.vals.household = [];
+    names.filter(n => !skip.test(n)).forEach(n => sheetTable(sheets[n], ['내용','금액']).forEach(x => {
+      if (/가족|자녀|개인|가사|배우자/.test(x['내용'])) r.vals.household.push({ desc:String(x['내용']), account:n, amount:toNum(x['금액']) || 0 });
+    }));
+    const ins = tbl(/보험료/, ['내용','금액']);
+    r.vals.prepaid = [];
+    if (ins){
+      const y = ins.rows.find(x => /노란우산/.test(x['내용'])); r.vals.yellow = y ? toNum(y['금액']) : 0;
+      ins.rows.forEach(x => { const pd = periodOf(x['내용']); if (pd && !/노란우산/.test(x['내용']) && pd[1] > `${CASE.taxYear}-12-31`)
+        r.vals.prepaid.push({ desc:String(x['내용']).replace(/\s*\(.*?\)\s*/g, '').trim(), payee:'', amount:toNum(x['금액']) || 0, start:pd[0], end:pd[1] }); });
+    }
+    const ent = tbl(/기업업무|접대/, ['내용','금액']);
+    if (ent){ r.vals.entTotal = sum(ent.rows.map(x => toNum(x['금액']) || 0));
+      r.vals.entNoProof = ent.rows.filter(x => /간이영수증|영수증\s*없|증빙\s*없/.test(x['내용'])).map(x => ({ desc:String(x['내용']), amount:toNum(x['금액']) || 0 })); }
+    const car = tbl(/차량/, ['내용','금액']);
+    if (car){ const pick = re => sum(car.rows.filter(x => re.test(x['내용'])).map(x => toNum(x['금액']) || 0));
+      r.vals.carRent = pick(/렌트|대여|리스/); r.vals.carFuel = pick(/유류|주유/); r.vals.carToll = pick(/통행|주차/); }
+    const dep = tbl(/감가상각/, ['자산','취득가액']);
+    if (dep) r.vals.deprAssets = dep.rows.map(x => ({ name:String(x['자산']).trim(), acquired:ymd(x['취득일']) || String(x['취득일']), cost:toNum(x['취득가액']) || 0,
+      accDep:toNum(x['기초상각누계액'] ?? x['전기말상각누계액'] ?? x['상각누계액']) || 0, booked:toNum(x['당기상각비계상액'] ?? x['당기상각비'] ?? x['상각비']) || 0 }));
+    const vat = tbl(/부가세대급금|불공제/, ['내용','금액']);
+    if (vat) r.vals.vatNonDed = vat.rows.map(x => ({ desc:String(x['내용']), amount:toNum(x['금액']) || 0 }));
+    return r;
+  },
+  // 감가상각방법·내용연수 신고(PDF): "신고한 감가상각방법 : 정액법" · "신고한 내용연수 : 5년"
+  fixed: lines => { if (!lines) return {}; const T = lines.join(' '), r = { info:{}, vals:{} };
+    const m = /감가상각방법\s*[:：]\s*(정액법|정률법)/.exec(T); if (m) r.vals.deprMethod = m[1]; else if (/미신고|신고하지\s*않/.test(T)) r.vals.deprMethod = '무신고';
+    const l = /내용연수\s*[:：]\s*(\d+)\s*년/.exec(T); if (l) r.vals.deprLife = +l[1];
+    return r; },
+  // 승용차 렌트 계약서(PDF): "임대인 : ○○렌터카(주)" · "승용차 1대" · "운행기록부 : 작성하지 않음" · 계약기간
+  rent: lines => { if (!lines) return {}; const T = lines.join(' '), r = { info:{}, vals:{} };
+    const n = /승용차\s*(\d+)\s*대/.exec(T); r.vals.carCount = n ? +n[1] : 1;
+    const lg = /운행기록부?\s*[:：]\s*([^\s·/]+(?:\s*[^\s·/]+)?)/.exec(T); if (lg) r.vals.carLog = !/않|미작성|없/.test(lg[1]);
+    const ls = /임대인\s*[:：]\s*([^/·\n]+?)(?:\s*\/|\s*·|$)/.exec(T);
+    if (ls) r.vals.carLessor = /캐피탈|리스|파이낸|금융/.test(ls[1]) ? '시설대여업자' : '자동차대여사업자';
+    const pd = periodOf(T);
+    if (pd){ const Y = CASE.taxYear, a = new Date(Math.max(new Date(pd[0]), new Date(`${Y}-01-01`))), b = new Date(Math.min(new Date(pd[1]), new Date(`${Y}-12-31`)));
+      r.vals.carMonths = b < a ? 0 : (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
+    return r; }
+});
+
+/* ---- 3단계 판단에 쓰는 값 (화면 표) ---- */
+STEP_FIELDS[3] = [
+  { k:'payroll', label:'급여 (사람별)', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠 · 관계·근무 여부를 확인하세요',
+    cols:[ { k:'name', label:'성명', type:'text', w:'82px' }, { k:'relation', label:'관계', type:'select', w:'110px', options:() => S3_REL }, { k:'role', label:'직무', type:'text', fit:true },
+           { k:'amount', label:'연간 지급액', type:'won' }, { k:'worked', label:'실제 근무', type:'select', w:'108px', options:() => [['y','근무함'], ['n','근무 안 함']] }, { k:'evidence', label:'근거', type:'text' } ] },
+  { k:'taxes', label:'세금과공과', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠 · 구분을 확인하세요',
+    cols:[ { k:'date', label:'일자', type:'text', w:'92px' }, { k:'desc', label:'내용', type:'text' }, { k:'payee', label:'지급처', type:'text', w:'118px' }, { k:'amount', label:'금액', type:'won', w:'105px' },
+           { k:'kind', label:'구분', type:'select', w:'228px', options:() => S3_KIND } ] },
+  { k:'household', label:'가사경비 (가족·개인 지출)', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠 · 사업용 카드 표시와 대조',
+    cols:[ { k:'desc', label:'내용', type:'text' }, { k:'account', label:'장부 계정', type:'text', w:'120px' }, { k:'amount', label:'금액', type:'won', w:'120px' } ] },
+  { k:'yellow', label:'노란우산공제 납입액 (장부 비용 처리분)', doc:'ledger3', kind:'won', hint:'없으면 0' },
+  { k:'prepaid', label:'선급비용 (다음 해까지 걸친 보험료 등)', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠',
+    cols:[ { k:'desc', label:'내용', type:'text' }, { k:'payee', label:'지급처', type:'text', w:'120px' }, { k:'amount', label:'금액', type:'won', w:'110px' },
+           { k:'start', label:'시작일', type:'date' }, { k:'end', label:'종료일', type:'date' } ] },
+  { k:'entTotal', label:'기업업무추진비(접대비) 장부 합계', doc:'ledger3', kind:'won', hint:'없으면 0' },
+  { k:'entNoProof', label:'  └ 증빙 없는 건 (3만원 초과, 카드·계산서 없음)', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠',
+    cols:[ { k:'desc', label:'내용', type:'text' }, { k:'amount', label:'금액', type:'won', w:'120px' } ] },
+  { k:'entSme', label:'  └ 중소기업인가요? (접대비 기본한도)', kind:'yn', def:true, defNote:'중소기업으로 봄(기본한도 3,600만원)', hint:'답하지 않으면 "예"로 가정' },
+  { k:'carCount', label:'업무용 승용차 대수', doc:'rent', kind:'int', hint:'없으면 0' },
+  { k:'carRent',  label:'  └ 렌트·리스료 (불공제 부가세 포함)', doc:'ledger3', kind:'won', hint:'없으면 0' },
+  { k:'carFuel',  label:'  └ 유류비', doc:'ledger3', kind:'won', hint:'없으면 0' },
+  { k:'carToll',  label:'  └ 통행료·주차비', doc:'ledger3', kind:'won', hint:'없으면 0' },
+  { k:'carMonths',label:'  └ 올해 사용 월수', doc:'rent', kind:'int', def:12, defNote:'1년 내내 사용으로 봄', hint:'답하지 않으면 12' },
+  { k:'carLog',   label:'  └ 운행기록부를 작성했나요?', doc:'rent', kind:'yn', hint:'답하지 않으면 "아니오"로 가정' },
+  { k:'carLessor',label:'  └ 렌트 회사 구분', doc:'rent', kind:'select', def:'자동차대여사업자', defNote:'렌터카(자동차대여사업자)로 봄 — 감가상각비 상당액 = 임차료 × 70%',
+    options:() => [['자동차대여사업자','렌터카 (자동차대여사업자)'], ['시설대여업자','리스사 (시설대여업자)']] },
+  { k:'deprMethod', label:'감가상각방법 (신고한 방법)', doc:'fixed', kind:'select', need:true, options:() => [['정액법','정액법'], ['정률법','정률법'], ['무신고','신고 안 함 (→ 정률법)']] },
+  { k:'deprLife',   label:'  └ 내용연수 (년)', doc:'fixed', kind:'int', need:true },
+  { k:'deprAssets', label:'  └ 감가상각 자산', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠 · 정률법이면 작년까지 필요경비로 넣은 상각누계액을 적으세요',
+    cols:[ { k:'name', label:'자산', type:'text' }, { k:'acquired', label:'취득일', type:'date' }, { k:'cost', label:'취득가액', type:'won', w:'110px' }, { k:'accDep', label:'기초 상각누계(정률법)', type:'won', w:'128px' }, { k:'booked', label:'올해 장부 상각비', type:'won', w:'118px' } ] },
+  { k:'vatNonDed', label:'불공제 매입세액 (부가세대급금 잔액 · 비용 처리 안 된 것)', doc:'ledger3', kind:'rows', hint:'없으면 비워 둠',
+    cols:[ { k:'desc', label:'내용', type:'text' }, { k:'amount', label:'금액', type:'won', w:'120px' } ] }
+];
+const SAMPLE_STEP3 = JSON.parse(JSON.stringify(CASE.step3));
+/* 2단계 항목 이름 → 서식47 과목명(짧게) — 사례에 적어 둔 이름(labels47)이 없을 때 */
+function autoLabel47(item){
+  let m;
+  if ((m = /^매출누락\((.+?), 수정신고\)$/.exec(item))) return `${m[1]} 매출누락`;
+  if ((m = /^(.+?)\s*계약금\(\d{4}년 귀속\)$/.exec(item))) return `선수금(${m[1]})`;
+  if ((m = /^(.+) 양도가액$/.exec(item))) return `유형자산 양도가액(${m[1]})`;
+  if ((m = /^(.+) 장부가액\(서식52 ㉛\)$/.exec(item))) return `유형자산 장부가액(${m[1]})`;
+  if ((m = /^(.+) 장부 처분이익$/.exec(item))) return `유형자산처분이익(${m[1]})`;
+  return item;
+}
+STEP_HOOKS[3] = {
+  sample(){
+    const S = SAMPLE_STEP3, C = S.car, D = S.depreciation;
+    return { payroll:S.payroll.map(p => ({ name:p.name, relation:p.relation, role:p.role, amount:p.amount, worked:p.worked ? 'y' : 'n', evidence:p.evidence })),
+      taxes:S.taxes.map(t => ({ date:t.date, desc:t.desc, payee:t.payee, amount:t.amount, kind:t.kind })),
+      household:S.household.map(h => ({ desc:h.desc, account:h.account, amount:h.amount })), yellow:S.yellowUmbrella.amount,
+      prepaid:S.prepaid.map(p => ({ desc:p.desc, payee:p.payee, amount:p.amount, start:p.start, end:p.end })),
+      entTotal:S.entertainment.total, entNoProof:S.entertainment.noProof.map(x => ({ desc:x.desc, amount:x.amount })), entSme:S.entertainment.sme.v,
+      carCount:C.count, carRent:C.rent, carFuel:C.fuel, carToll:C.toll, carMonths:C.months, carLog:C.log, carLessor:C.lessor.v,
+      deprMethod:D.method, deprLife:D.life, deprAssets:D.assets.map(a => ({ name:a.name, acquired:a.acquired, cost:a.cost, accDep:a.accDep || 0, booked:a.booked })),
+      vatNonDed:S.vatNonDeductible.map(v => ({ desc:v.desc, amount:v.amount })) };
+  },
+  // 작업 화면: 판단(judgeStep3)·서식66·67·47이 쓰는 CASE.step3를 표의 값으로 바꾼다
+  apply(V){
+    const g = k => V[k]?.v, S = SAMPLE_STEP3, src = k => V[k]?.src || '가정';
+    const taxes = g('taxes') || [];
+    CASE.step3 = { ...S,
+      payroll:(g('payroll') || []).map(p => ({ ...p, amount:+p.amount || 0, worked:p.worked !== 'n', note:'' })),
+      spouseNote:'',
+      taxes:taxes.map(t => ({ ...t, amount:+t.amount || 0 })), plTaxes:sum(taxes.map(t => +t.amount || 0)),
+      household:(g('household') || []).map(h => ({ ...h, amount:+h.amount || 0, label47:`가사경비(${String(h.desc).replace(/\s*\(.*$/, '').slice(0, 12)})` })),
+      yellowUmbrella:{ amount:g('yellow') || 0, account:'보험료', note:`노란우산공제 납입액 ${won(g('yellow') || 0)}원 · 장부 비용 처리` },
+      prepaid:(g('prepaid') || []).map(p => ({ kind:'선급보험료', ...p, amount:+p.amount || 0, doc:'ledger3' })),
+      entertainment:{ total:g('entTotal') || 0, noProof:(g('entNoProof') || []).map(x => ({ ...x, amount:+x.amount || 0 })),
+        sme:{ v:g('entSme') !== false, src:src('entSme'), note: src('entSme') === '가정' ? '조세특례제한법 제6조 제1항 중소기업으로 봄(기본한도 3,600만원)' : `중소기업 ${g('entSme') !== false ? '해당' : '해당 아님'} (입력)` } },
+      car:{ count:g('carCount') || 0, rent:g('carRent') || 0, fuel:g('carFuel') || 0, toll:g('carToll') || 0, months:g('carMonths') ?? 12, log:!!g('carLog'),
+        rentNote:'장부 렌트·리스료', insurance:'', term:'',
+        lessor:{ v:g('carLessor') || '자동차대여사업자', src:src('carLessor') === '가정' ? '가정' : '자료', note: src('carLessor') === '가정' ? '렌트 회사를 자동차대여사업자로 봄 → 감가상각비 상당액 = 임차료 × 70%' : '' } },
+      depreciation:{ method:g('deprMethod') || '정액법', life:+g('deprLife') || 5, doc:'fixed',
+        assets:(g('deprAssets') || []).map(a => ({ ...a, cost:+a.cost || 0, accDep:+a.accDep || 0, booked:+a.booked || 0, short:String(a.name).replace(/\s*\(.*$/, '').replace(/\s*공사$/, '').trim() })) },
+      showcaseVat:null,
+      // 불공제 매입세액은 서식47 한 줄로 합친다
+      vatNonDeductible:(g('vatNonDed') || []).length ? [{ label47:'불공제 매입세액(부가세대급금)', desc:(g('vatNonDed') || []).map(v => `${v.desc} ${won(+v.amount || 0)}`).join(' + '),
+        amount:sum((g('vatNonDed') || []).map(v => +v.amount || 0)), note:'부가세대급금 잔액으로 남아 있고 비용 처리 안 됨' }] : [],
+      labels47:{} };
+  }
+};
+
 /* ---- [1] TAX_RULES 추가: 3단계 근거 조문 (MCP LAW 확인 2026-11-29) ---- */
+/* ---- [1] TAX_RULES 추가: 감가상각 상각률표 — 내용연수: [정액법, 정률법] (MCP LAW 확인 2026-12-01)
+   법인세법 시행규칙 별표4 감가상각자산의 상각률표(제15조제2항 관련) — 소득세법 시행규칙 제32조 제1항이 준용
+   확인: get_annexes 법인세법 시행규칙 기준일 2026-12-31 → MST 287787(시행 2026.07.01) · 소득세법 시행규칙 MST 286379(시행 2026.07.01) */
+TAX_RULES[2026].depr = {
+  rates: { 2:[0.5,0.777], 3:[0.333,0.632], 4:[0.25,0.528], 5:[0.2,0.451], 6:[0.166,0.394], 7:[0.142,0.349], 8:[0.125,0.313], 9:[0.111,0.284], 10:[0.1,0.259], 11:[0.09,0.239], 12:[0.083,0.221], 13:[0.076,0.206], 14:[0.071,0.193], 15:[0.066,0.182], 16:[0.062,0.171], 17:[0.058,0.162], 18:[0.055,0.154], 19:[0.052,0.146], 20:[0.05,0.14], 21:[0.048,0.133], 22:[0.046,0.128], 23:[0.044,0.123], 24:[0.042,0.118], 25:[0.04,0.113], 26:[0.039,0.109], 27:[0.037,0.106], 28:[0.036,0.102], 29:[0.035,0.099], 30:[0.034,0.096], 31:[0.033,0.093], 32:[0.032,0.09], 33:[0.031,0.087], 34:[0.03,0.085], 35:[0.029,0.083], 36:[0.028,0.08], 37:[0.027,0.078], 38:[0.027,0.076], 39:[0.026,0.074], 40:[0.025,0.073], 41:[0.025,0.071], 42:[0.024,0.069], 43:[0.024,0.068], 44:[0.023,0.066], 45:[0.023,0.065], 46:[0.022,0.064], 47:[0.022,0.062], 48:[0.021,0.061], 49:[0.021,0.06], 50:[0.02,0.059], 51:[0.02,0.058], 52:[0.02,0.056], 53:[0.019,0.055], 54:[0.019,0.054], 55:[0.019,0.054], 56:[0.018,0.053], 57:[0.018,0.052], 58:[0.018,0.051], 59:[0.017,0.05], 60:[0.017,0.049] },
+  residualRate: 0.05,   // 정률법 잔존가액 = 취득가액 × 5% (소득세법 시행령 제71조)
+  verified: { law:'법인세법 시행규칙 별표4 · 소득세법 시행규칙 제32조 제1항 · 소득세법 시행령 제64조·제66조·제71조', mst:'287787 · 286379 · 292131', efYd:'20261231', on:'2026-12-01' }
+};
 Object.assign(TAX_RULES[2026].law, {
   wage:        '소득세법 시행령 제55조 제1항 제6호 (종업원의 급여 — 사업자 본인은 종업원이 아님)',
   household:   '소득세법 제33조 제1항 제5호 · 시행령 제61조 제1항 제1호 (가사 관련 경비)',
@@ -2873,7 +3049,7 @@ Object.assign(TAX_RULES[2026].law, {
   pension:     '필요경비 규정(시행령 제55조 제1항)에 없음 → 연금보험료공제(소득세법 제51조의3)로 5단계에서 공제',
   yellow:      '필요경비 아님 → 소기업·소상공인 공제부금 소득공제(조세특례제한법 제86조의3)로 5단계에서 공제',
   prepaid:     '소득세법 제33조 제1항 제14호 (선급비용)',
-  depr:        '소득세법 제33조 제1항 제6호 · 시행령 제62조 제1항(신고한 방법, 월할·1월 미만은 1월) · 제67조 제1항(즉시상각의제)',
+  depr:        '소득세법 제33조 제1항 제6호 · 시행령 제62조 제1항(신고한 방법, 월할·1월 미만은 1월) · 제64조(상각방법, 무신고 시 제4항) · 제66조(정률법·정액법) · 제71조(잔존가액) · 제67조 제1항(즉시상각의제) · 시행규칙 제32조 제1항(법인세법 시행규칙 별표4 상각률)',
   entProof:    '소득세법 제35조 제2항 · 시행령 제83조 제2항 제2호 (건당 3만원 초과 + 신용카드·계산서 등 미수취)',
   entLimit:    '소득세법 제35조 제3항 (기본한도 1,200만원·중소기업 3,600만원 × 월수/12 + 수입금액 100억 이하 1만분의 30) · 시행령 제83조 제8항(기업회계기준 매출액)',
   car:         '소득세법 제33조의2 제1항·제2항 · 시행령 제78조의3 제4항 제2호 가목(1대: 업무사용비율금액)·제7항 제1호(운행기록 없음 + 관련비용 1,500만원 이하 → 100%)·제9항 · 시행규칙 제42조 제6항 제2호(렌터카 임차료 × 70%)',
@@ -2944,7 +3120,7 @@ function judgeStep3(){
   const S = CASE.step3, L = TAX_RULES[CASE.taxYear].law, s1 = state.handoff.s1, s2 = state.handoff.s2, A = [];
   const Y = CASE.taxYear, cards = [], adj = [];
   const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
-  const lab = s => S.labels47[s] || s;
+  const lab = s => S.labels47?.[s] || autoLabel47(s);
   const push = (side, label47, amount, disposal, law) => { if (amount) adj.push({ side, label47, amount, disposal, law }); };
   const card = c => cards.push(c);
 
@@ -2954,16 +3130,16 @@ function judgeStep3(){
   const s2Add = sum(adj.filter(a => a.side === '가산').map(a => a.amount)), s2Ded = sum(adj.filter(a => a.side === '차감').map(a => a.amount));
   card({ id:'s3-from2', tone:'add', tag:'2단계 이어받기', k:'총수입금액 조정 (서식52 → 서식47)',
     v:`가산 ${won(s2Add)} · 차감 ${won(s2Ded)}<small> 원</small>`,
-    d: adj.map(a => `${a.side === '가산' ? '+' : '−'} ${esc(a.label47)} ${won(a.amount)}`).join('<br>') + `<br>튀김기 세 줄은 합치면 0 (1,500,000 − 800,000 − 700,000).`,
+    d: adj.map(a => `${a.side === '가산' ? '+' : '−'} ${esc(a.label47)} ${won(a.amount)}`).join('<br>') + ((s2.assetSale.form47 || []).length ? `<br>${esc(CASE.step2.asset?.name || '자산 양도')} 관련 세 줄은 합치면 0 (${s2.assetSale.form47.map(x => won(x.amount)).join(' − ')}).` : ''),
     law:`${L.form47}; ${L.revenue}; ${L.timingSvc}; ${L.cardCredit}`,
     trap:'서식52에서 고친 총수입금액은 장부(당기순손실)에는 아직 반영되지 않았다. 서식47로 옮겨야 소득금액에 들어간다.',
     srcs:[{ src:'계산' }] });
 
   // ① 의제매입세액 — 원재료 매입가액에서 공제
   push('가산', '의제매입세액', s2.deemedInputCredit, '기타', L.deemedCost);
-  card({ id:'s3-deemed', tone:'add', tag:'필요경비불산입', k:'의제매입세액 (원재료 매입가액 차감)',
+  if (s2.deemedInputCredit) card({ id:'s3-deemed', tone:'add', tag:'필요경비불산입', k:'의제매입세액 (원재료 매입가액 차감)',
     v:`+ ${won(s2.deemedInputCredit)}<small> 원</small>`,
-    d:`부가세에서 공제받은 의제매입세액 1기 12,666,666 + 2기 10,074,074 = ${won(s2.deemedInputCredit)}. 장부 당기 매입 412,000,000원(매입 시트 합계 = 손익계산서)은 공제 전 금액 그대로 → 원재료 원가가 그만큼 크게 잡혀 있다.`,
+    d:`부가세에서 공제받은 의제매입세액(1기 + 2기) ${won(s2.deemedInputCredit)}. 장부 원재료 매입가액은 공제 전 금액 그대로라 원재료 원가가 그만큼 크게 잡혀 있다.`,
     law: L.deemedCost,
     trap:'2단계에서 "총수입금액 아님"으로 넘긴 그 금액. 수입이 아니라 원가를 줄이는 항목이라 서식47에서는 필요경비불산입으로 더한다.',
     srcs:[{ src:'자료', doc:'vat2' }, { src:'자료', doc:'ledger3' }] });
@@ -2973,28 +3149,28 @@ function judgeStep3(){
   const staff = S.payroll.filter(p => p.relation === '직원' || (p.relation !== '본인' && p.worked));
   me.forEach(p => push('가산', '대표자 급여', p.amount, '기타', L.wage));
   fam.forEach(p => push('가산', `가족급여(${p.relation})`, p.amount, '기타', L.household));
-  card({ id:'s3-owner', tone:'add', tag:'필요경비불산입', k:`인건비 — 대표 본인 급여 (${me.map(p => p.name).join(', ')})`,
+  if (me.length) card({ id:'s3-owner', tone:'add', tag:'필요경비불산입', k:`인건비 — 대표 본인 급여 (${me.map(p => p.name).join(', ')})`,
     v:`+ ${won(sum(me.map(p => p.amount)))}<small> 원</small>`,
-    d:`월 300만원 × 12 = ${won(sum(me.map(p => p.amount)))}. 사업자 본인은 자기 사업의 종업원이 아니다 — 본인 몫은 사업소득 자체.`,
-    law: L.wage, trap:'카톡 "제 월급 300만원씩 받은 거 인건비로 넣었어요" — 개인사업자 대표 급여는 비용이 아니다(법인과 다름).',
+    d:`대표 본인에게 준 급여 ${won(sum(me.map(p => p.amount)))}. 사업자 본인은 자기 사업의 종업원이 아니다 — 본인 몫은 사업소득 자체.`,
+    law: L.wage, trap:'"제 월급도 인건비 아니에요?" — 개인사업자 대표 급여는 비용이 아니다(법인과 다름). 장부 급여에 대표 본인 몫이 섞여 있지 않은지 본다.',
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'talk3' }] });
-  card({ id:'s3-family', tone:'add', tag:'필요경비불산입', k:`인건비 — 가족 급여 (${fam.map(p => `${p.name} ${p.role}`).join(', ')})`,
+  if (fam.length) card({ id:'s3-family', tone:'add', tag:'필요경비불산입', k:`인건비 — 가족 급여 (${fam.map(p => `${p.name} ${p.role}`).join(', ')})`,
     v:`+ ${won(sum(fam.map(p => p.amount)))}<small> 원</small>`,
     d: fam.map(p => `${esc(p.name)}: ${esc(p.evidence)}. ${esc(p.note || '')}`).join('<br>') + '<br>실제 근무가 없는 가족에게 준 돈은 인건비가 아니라 가사비용.',
     law: L.household, trap:'가족이라서 안 되는 게 아니라 일을 안 해서 안 된다. 근로 사실(출근기록·계약서)이 있으면 가족 급여도 필요경비.',
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'talk3' }] });
-  card({ id:'s3-staff', tone:'none', tag:'조정 없음', k:'인건비 — 직원 급여',
+  if (staff.length) card({ id:'s3-staff', tone:'none', tag:'조정 없음', k:'인건비 — 직원 급여',
     v:`${won(sum(staff.map(p => p.amount)))}<small> 원 · 인정</small>`,
-    d: staff.map(p => `${esc(p.name)}(${esc(p.role)}) ${won(p.amount)} — ${esc(p.evidence)}${p.note ? '. ' + esc(p.note) : ''}`).join('<br>') + `<br>${esc(S.spouseNote)}`,
-    law: L.wage, trap:'홀 매니저 정가상을 배우자로 착각하기 쉽다 — 가족관계증명서상 배우자는 김가상이고 급여 대장에 없다. 근로계약서·출근기록이 있으니 인정.',
+    d: staff.map(p => `${esc(p.name)}(${esc(p.role)}) ${won(p.amount)} — ${esc(p.evidence)}${p.note ? '. ' + esc(p.note) : ''}`).join('<br>') + (S.spouseNote ? `<br>${esc(S.spouseNote)}` : ''),
+    law: L.wage, trap:'직원과 가족을 이름만으로 구분하지 않는다 — 가족관계증명서와 대조하고, 근로계약서·출근기록이 있으면 가족이라도 인정.',
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'talk3' }] });
 
   // ③ 가사경비
   S.household.forEach(h => push('가산', h.label47, h.amount, '기타', L.household));
-  card({ id:'s3-household', tone:'add', tag:'필요경비불산입', k:'가사경비 — 가족 외식 · 자녀 학원비',
+  if (S.household.length) card({ id:'s3-household', tone:'add', tag:'필요경비불산입', k:`가사경비 — ${S.household.map(h => esc(String(h.desc).replace(/\s*\(.*$/, ''))).join(' · ')}`,
     v:`+ ${won(sum(S.household.map(h => h.amount)))}<small> 원</small>`,
     d: S.household.map(h => `${esc(h.desc)} (${esc(h.account)}) ${h.items ? h.items.map(won).join(' + ') + ' = ' : ''}${won(h.amount)}`).join('<br>'),
-    law: L.household, trap:'카톡 "애 학원비랑 가족 외식도 가게 카드로 긁었어요" — 사업용 카드로 결제했어도 가사 지출이다. 자녀 학원비는 사업자 교육비 세액공제 대상도 아님.',
+    law: L.household, trap:'사업용 카드로 결제했어도 가족 외식·자녀 학원비 같은 가사 지출은 필요경비가 아니다. 대표님이 표시한 카드 내역과 장부 계정을 대조한다.',
     srcs:[{ src:'자료', doc:'card' }, { src:'자료', doc:'talk3' }] });
 
   // ④ 세금과공과 (서식67)
@@ -3005,30 +3181,30 @@ function judgeStep3(){
   push('가산', '대표자 국민연금', sum(pn.map(t => t.amount)), '기타', L.pension);
   push('가산', '과태료', sum(pe.map(t => t.amount)), '기타', L.penalty);
   const taxSum = sum(S.taxes.map(t => t.amount));
-  card({ id:'s3-tax', tone:'add', tag:'필요경비불산입', k:'세금과공과 — 소득세·개인지방소득세 · 과태료 (서식67)',
+  if (it.length || pe.length) card({ id:'s3-tax', tone:'add', tag:'필요경비불산입', k:`세금과공과 — ${[it.length ? '소득세·개인지방소득세' : '', pe.length ? '벌금·과태료' : ''].filter(Boolean).join(' · ')} (서식67)`,
     v:`+ ${won(sum(it.map(t => t.amount)) + sum(pe.map(t => t.amount)))}<small> 원</small>`,
     d:`${it.map(t => `${esc(t.desc)} ${won(t.amount)}`).join(' + ')} · ${pe.map(t => `${esc(t.desc)} ${won(t.amount)}`).join('')}<br>세금과공과 명세 합계 ${won(taxSum)} = 손익계산서 ${won(S.plTaxes)} ${taxSum === S.plTaxes ? '(일치)' : '(불일치!)'}`,
     law:`${L.incomeTax}; ${L.penalty}; ${L.form67}`,
     trap:'작년 종합소득세를 올해 낸 것도 소득세라 비용이 아니다. 과태료는 업무 관련이어도 불산입.',
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'penalty' }] });
-  card({ id:'s3-pension', tone:'add', tag:'필요경비불산입 → 5단계 소득공제', k:'세금과공과 — 대표 본인 국민연금 (지역가입)',
+  if (pn.length) card({ id:'s3-pension', tone:'add', tag:'필요경비불산입 → 5단계 소득공제', k:'세금과공과 — 대표 본인 국민연금 (지역가입)',
     v:`+ ${won(sum(pn.map(t => t.amount)))}<small> 원</small>`,
     d:'사업자 본인 국민연금은 필요경비가 아니다 → 5단계에서 종합소득금액의 연금보험료공제로 뺀다.',
-    law: L.pension, trap:'카톡 "국민연금이랑 노란우산도 매달 나가는 거니 비용 맞죠?" — 비용이 아니라 소득공제. 두 번 빼지 않도록 필요경비에서 빼고 5단계로 넘긴다.',
+    law: L.pension, trap:'"매달 나가는 돈이니 비용"이 아니다 — 대표 본인 국민연금은 비용이 아니라 소득공제. 두 번 빼지 않도록 필요경비에서 빼고 5단계로 넘긴다.',
     srcs:[{ src:'자료', doc:'ins' }, { src:'자료', doc:'talk3' }] });
-  card({ id:'s3-tax-ok', tone:'none', tag:'조정 없음', k:'세금과공과 — 건강보험료 · 주민세·면허세·협회비',
+  if (okT.length) card({ id:'s3-tax-ok', tone:'none', tag:'조정 없음', k:'세금과공과 — 필요경비로 인정되는 것',
     v:`${won(sum(okT.map(t => t.amount)))}<small> 원 · 인정</small>`,
-    d: okT.map(t => `${esc(t.desc)} ${won(t.amount)}`).join('<br>') + '<br>대표 본인 지역 건강보험료는 국민연금과 달리 필요경비가 된다 → 이미 필요경비로 뺐으므로 5단계에서 다시 공제하지 않음.',
+    d: okT.map(t => `${esc(t.desc)} ${won(t.amount)}`).join('<br>') + (okT.some(t => t.kind === 'health') ? '<br>대표 본인 지역 건강보험료는 국민연금과 달리 필요경비가 된다 → 이미 필요경비로 뺐으므로 5단계에서 다시 공제하지 않음.' : ''),
     law:`${L.health}; ${L.dues}`,
     trap:'국민연금과 건강보험료를 한꺼번에 "4대보험이라 비용"으로 묶으면 틀린다. 건강보험은 필요경비, 국민연금은 소득공제.',
     srcs:[{ src:'자료', doc:'ins' }, { src:'자료', doc:'ledger3' }] });
 
   // ⑤ 노란우산
   push('가산', '노란우산공제부금', S.yellowUmbrella.amount, '기타', L.yellow);
-  card({ id:'s3-yellow', tone:'add', tag:'필요경비불산입 → 5단계 소득공제', k:'보험료 — 노란우산공제 납입액',
+  if (S.yellowUmbrella.amount) card({ id:'s3-yellow', tone:'add', tag:'필요경비불산입 → 5단계 소득공제', k:'보험료 — 노란우산공제 납입액',
     v:`+ ${won(S.yellowUmbrella.amount)}<small> 원</small>`,
     d:`${esc(S.yellowUmbrella.note)}. 사업자 본인의 공제부금이라 필요경비가 아니다 → 5단계에서 소기업·소상공인 공제부금 소득공제(한도 계산).`,
-    law: L.yellow, trap:'보험료 계정에 섞여 있어 놓치기 쉽다. 같은 계정의 화재보험은 필요경비(선급분만 조정).',
+    law: L.yellow, trap:'보험료 계정에 섞여 있어 놓치기 쉽다. 같은 계정의 사업용 보험료는 필요경비(다음 해 분만 선급비용으로 조정).',
     srcs:[{ src:'자료', doc:'ins' }, { src:'자료', doc:'ledger3' }] });
 
   // ⑥ 선급비용 (서식66, 일할)
@@ -3038,11 +3214,11 @@ function judgeStep3(){
     return { ...p, total, next, prepaid: Math.floor(p.amount * next / total) };
   });
   pp.forEach(p => push('가산', `선급비용(${p.desc})`, p.prepaid, '유보', L.prepaid));
-  card({ id:'s3-prepaid', tone:'add', tag:'필요경비불산입', k:'선급비용 — 화재보험 다음 연도분 (서식66, 일할)',
+  if (pp.length) card({ id:'s3-prepaid', tone:'add', tag:'필요경비불산입', k:`선급비용 — ${pp.map(p => esc(p.desc)).join(' · ')} 다음 연도분 (서식66, 일할)`,
     v:`+ ${won(sum(pp.map(p => p.prepaid)))}<small> 원</small>`,
     d: pp.map(p => `${esc(p.desc)} ${won(p.amount)} × ${p.next}/${p.total}일 (${p.start}~${p.end} 중 ${Y + 1}.1.1. 이후) = ${won(p.prepaid)} (원 미만 절사)`).join('<br>'),
     law:`${L.prepaid}; ${L.form66}`,
-    trap:'월할(1,200,000 × 6/12 = 600,000)이 아니라 일할로 계산. 내년에는 이 금액이 필요경비로 돌아온다(유보).',
+    trap:'월할이 아니라 일할로 계산한다. 내년에는 이 금액이 필요경비로 돌아온다(유보).',
     srcs:[{ src:'자료', doc:'penalty' }, { src:'계산' }] });
 
   // ⑦ 기업업무추진비
@@ -3053,12 +3229,12 @@ function judgeStep3(){
   const entOver = Math.max(0, E.total - noP - (baseLim + revLim));
   push('가산', '기업업무추진비(증빙불비)', noP, '기타', L.entProof);
   push('가산', '기업업무추진비 한도초과', entOver, '기타', L.entLimit);
-  card({ id:'s3-ent', tone:'add', tag:'필요경비불산입', k:'기업업무추진비 — 증빙 불비 · 한도',
+  if (E.total) card({ id:'s3-ent', tone:'add', tag:'필요경비불산입', k:'기업업무추진비 — 증빙 불비 · 한도',
     v:`+ ${won(noP + entOver)}<small> 원 (증빙 ${won(noP)} · 한도초과 ${won(entOver)})</small>`,
     d:`장부 ${won(E.total)} 중 ${E.noProof.map(x => `${esc(x.desc)} ${won(x.amount)}`).join(', ')} → 건당 3만원 초과인데 카드·세금계산서 없음 → 불산입.<br>
        한도: 기본 ${won(baseLim)} + 매출 ${won(salesForLimit)} × 30/10,000 = ${won(revLim)} → ${won(baseLim + revLim)} ≥ ${won(E.total - noP)} → 한도초과 ${won(entOver)}`,
     law:`${L.entProof}; ${L.entLimit}`,
-    trap:'불산입한 60,000원은 한도 계산 대상에서 먼저 빼고 비교한다. 한도용 수입금액은 기업회계 매출(카드공제·튀김기 제외).',
+    trap:`증빙이 없어 불산입한 ${won(noP)}원은 한도 계산 대상에서 먼저 빼고 비교한다. 한도용 수입금액은 기업회계 매출(카드 발행세액공제·자산 양도가액 제외).`,
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'card' }, ...(E.sme.src === '가정' ? [{ src:'가정', note:E.sme.note }] : [])] });
 
   // ⑧ 업무용승용차
@@ -3070,37 +3246,43 @@ function judgeStep3(){
   if (C.lessor.src === '가정') A.push(C.lessor.note);
   push('가산', '업무용승용차 업무외사용', nonBiz, '기타', L.car);
   push('가산', '업무용승용차 감가상각비 한도초과', deprOver, '유보', L.car);
-  card({ id:'s3-car', tone: nonBiz + deprOver ? 'add' : 'none', tag: nonBiz + deprOver ? '필요경비불산입' : '조정 없음', k:'업무용승용차 — 렌트 1대 (운행기록 없음)',
+  const pct = x => Math.round(x * 10000) / 100;
+  if (carCost) card({ id:'s3-car', tone: nonBiz + deprOver ? 'add' : 'none', tag: nonBiz + deprOver ? '필요경비불산입' : '조정 없음', k:`업무용승용차 — ${C.count || 1}대 (${C.log ? '운행기록 있음' : '운행기록 없음'})`,
     v: nonBiz + deprOver ? `+ ${won(nonBiz + deprOver)}<small> 원</small>` : `0<small> 원 · 전액 인정</small>`,
-    d:`관련비용 렌트 ${won(C.rent)}(${esc(C.rentNote)}) + 유류 ${won(C.fuel)} + 통행·주차 ${won(C.toll)} = ${won(carCost)} ≤ ${won(carCap)} → 운행기록이 없어도 업무사용비율 ${ratio * 100}% → 업무외 사용 ${won(nonBiz)}.<br>
-       감가상각비 상당액 ${won(C.rent)} × 70% × ${ratio * 100}% = ${won(deprEq)} ≤ ${won(deprCap)} → 한도초과 ${won(deprOver)}.<br>
-       1대뿐이라 업무전용자동차보험 가입 여부와 관계없이 업무사용비율금액으로 계산(${esc(C.insurance)}).`,
+    d:`관련비용 렌트 ${won(C.rent)}(${esc(C.rentNote)}) + 유류 ${won(C.fuel)} + 통행·주차 ${won(C.toll)} = ${won(carCost)} ${carCost <= carCap ? '≤' : '>'} ${won(carCap)} → ${C.log ? '운행기록상' : carCost <= carCap ? '운행기록이 없어도' : '운행기록이 없어'} 업무사용비율 ${pct(ratio)}% → 업무외 사용 ${won(nonBiz)}.<br>
+       감가상각비 상당액 ${won(C.rent)} × ${C.lessor.v === '자동차대여사업자' ? 70 : 100}% × ${pct(ratio)}% = ${won(deprEq)} ${deprEq <= deprCap ? '≤' : '>'} ${won(deprCap)} → 한도초과 ${won(deprOver)}.${(C.count || 1) === 1 ? `<br>
+       1대뿐이라 업무전용자동차보험 가입 여부와 관계없이 업무사용비율금액으로 계산${C.insurance ? `(${esc(C.insurance)})` : ''}.` : ''}`,
     law: L.car,
-    trap:`힌트 "운행일지 없다는 말에 바로 불산입하지 마세요" — 1,500만원 이하면 기록 없이도 100%. ${L.carTrap}.`,
+    trap:`"운행일지가 없으니 전부 불산입"이 아니다 — 관련비용이 연 1,500만원 이하면 기록 없이도 100%. ${L.carTrap}.`,
     srcs:[{ src:'자료', doc:'rent' }, { src:'자료', doc:'talk3' }, ...(C.lessor.src === '가정' ? [{ src:'가정', note:C.lessor.note }] : [])] });
 
-  // ⑨ 감가상각 (정액법 5년, 월할)
-  const D = S.depreciation, rate = 1 / D.life;
+  // ⑨ 감가상각 (월할) — 상각률은 TAX_RULES 상각률표. 정액법 = 취득가액 × 정액 상각률, 정률법 = (취득가액 − 이미 필요경비에 넣은 상각누계액) × 정률 상각률
+  const D = S.depreciation, RT = TAX_RULES[Y]?.depr, method = D.method === '무신고' ? '정률법' : D.method, isDb = method === '정률법';
+  const rateRow = RT?.rates?.[D.life], rate = rateRow ? rateRow[isDb ? 1 : 0] : 1 / D.life;
+  if (!rateRow) A.push(`내용연수 ${D.life}년의 상각률이 상각률표에 없어 1/${D.life}로 계산함`);
+  if (D.method === '무신고') A.push('감가상각방법을 신고하지 않아 건축물 외 유형자산은 정률법으로 계산(소득세법 시행령 제64조 제4항 제2호) — 건축물이 있으면 정액법으로 따로 확인');
   const dep = D.assets.map(a => {
     const ad = new Date(a.acquired), months = ad.getFullYear() === Y ? 12 - ad.getMonth() : 12;
-    const range = Math.floor(a.cost * rate * months / 12);
-    return { ...a, months, range, over: Math.max(0, a.booked - range) };
+    const base = isDb ? Math.max(0, a.cost - (+a.accDep || 0)) : a.cost;
+    let range = Math.floor(base * rate * months / 12);
+    if (isDb && base - range <= a.cost * (RT?.residualRate ?? 0.05)) range = base;   // 잔존가액(5%)은 미상각잔액이 처음 5% 이하가 되는 해에 함께 상각(시행령 제71조)
+    return { ...a, months, base, range, over: Math.max(0, a.booked - range) };
   });
   dep.forEach(a => push('가산', `감가상각비 한도초과(${a.short})`, a.over, '유보', L.depr));
-  A.push(S.showcaseVat.note);
-  card({ id:'s3-depr', tone:'add', tag:'필요경비불산입', k:`감가상각비 — ${D.method} ${D.life}년 (신고한 방법)`,
+  if (S.showcaseVat) A.push(S.showcaseVat.note);
+  if (dep.length) card({ id:'s3-depr', tone:'add', tag:'필요경비불산입', k:`감가상각비 — ${method} ${D.life}년 (${D.method === '무신고' ? '무신고 → 정률법' : '신고한 방법'}, 상각률 ${rate})`,
     v:`+ ${won(sum(dep.map(a => a.over)))}<small> 원</small>`,
     d:`<table class="calc-table"><tr><th>자산</th><th>취득</th><th>월수</th><th style="text-align:right">상각범위</th><th style="text-align:right">장부</th><th style="text-align:right">부인액</th></tr>
-       ${dep.map(a => `<tr><td>${esc(a.name)}</td><td>${a.acquired}</td><td>${a.months}</td><td class="n">${won(a.cost)}×1/${D.life}×${a.months}/12 = ${won(a.range)}</td><td class="n">${won(a.booked)}</td><td class="n">${won(a.over)}</td></tr>`).join('')}</table>`,
+       ${dep.map(a => `<tr><td>${esc(a.name)}</td><td>${a.acquired}</td><td>${a.months}</td><td class="n">${isDb && a.accDep ? `(${won(a.cost)}−${won(a.accDep)})` : won(a.base)}×${rate}×${a.months}/12 = ${won(a.range)}</td><td class="n">${won(a.booked)}</td><td class="n">${won(a.over)}</td></tr>`).join('')}</table>`,
     law: L.depr,
-    trap:'카톡 "인테리어 2천만원은 작년에 다 돈 나갔으니까 작년 비용이죠?" — 돈이 나간 해가 아니라 5년에 나눠 비용. 전액 비용 처리해도 감가상각한 것으로 보고 한도 초과분을 부인(즉시상각의제). 취득한 달부터 월할(8.20. → 5개월).',
-    srcs:[{ src:'자료', doc:'fixed' }, { src:'자료', doc:'ledger3' }, { src:'가정', note:S.showcaseVat.note }] });
+    trap:`"돈이 다 나갔으니 올해 비용"이 아니다 — 돈이 나간 해가 아니라 ${D.life}년에 나눠 비용. 전액 비용 처리해도 감가상각한 것으로 보고 한도 초과분을 부인(즉시상각의제). 취득한 달부터 월할.`,
+    srcs:[{ src:'자료', doc:'fixed' }, { src:'자료', doc:'ledger3' }, ...(S.showcaseVat ? [{ src:'가정', note:S.showcaseVat.note }] : [])] });
 
   // ⑩ 부가세 불공제 매입세액 (부가세대급금 잔액)
   S.vatNonDeductible.forEach(v => push('차감', v.label47, v.amount, '유보', L.vatNonDed));
-  card({ id:'s3-vat', tone:'exclude', tag:'필요경비산입', k:'부가세 불공제 매입세액 — 부가세대급금 잔액',
+  if (S.vatNonDeductible.length) card({ id:'s3-vat', tone:'exclude', tag:'필요경비산입', k:'부가세 불공제 매입세액 — 부가세대급금 잔액',
     v:`− ${won(sum(S.vatNonDeductible.map(v => v.amount)))}<small> 원</small>`,
-    d: S.vatNonDeductible.map(v => `${esc(v.desc)}. ${esc(v.note)}`).join('<br>') + '<br>면세(정육) 사업분이라 공제받지 못한 세액 → 사업자가 부담한 비용.',
+    d: S.vatNonDeductible.map(v => `${esc(v.desc)}. ${esc(v.note)}`).join('<br>') + '<br>면세사업 관련 등으로 공제받지 못한 세액 → 사업자가 부담한 비용.',
     law: L.vatNonDed,
     trap:'"매입세액은 필요경비 불산입"만 기억하면 놓친다. 면세사업 관련으로 공제받지 못한 세액은 단서에 따라 필요경비.',
     srcs:[{ src:'자료', doc:'ledger3' }, { src:'자료', doc:'vat2' }] });
@@ -3108,11 +3290,11 @@ function judgeStep3(){
   // ⑪ 사업소득금액
   const addT = sum(adj.filter(a => a.side === '가산').map(a => a.amount)), dedT = sum(adj.filter(a => a.side === '차감').map(a => a.amount));
   const net = s1.netIncomeBooks, income = net + addT - dedT;
-  card({ id:'s3-income', tone:'recon', tag:'사업소득금액', k:'당기순손실에서 사업소득금액까지 (서식47 ⑦·⑧)',
+  card({ id:'s3-income', tone:'recon', tag:'사업소득금액', k:`당기순${net < 0 ? '손실' : '이익'}에서 사업소득금액까지 (서식47 ⑦·⑧)`,
     v:`${won(income)}<small> 원</small>`,
     d:`당기순손익 ${won(net)} + 가산(⑦) ${won(addT)} − 차감(⑧) ${won(dedT)} = <b>${won(income)}</b>`,
     law:`${L.form47}; 소득세법 제19조 제2항 (사업소득금액 = 총수입금액 − 필요경비)`,
-    trap:`카톡 "적자라 세금 없겠죠?" — 장부는 ${won(net)}원 손실이지만, 대표 급여·가족 급여·인테리어 전액 비용 등이 필요경비가 아니라서 세법상 사업소득금액은 ${won(income)}원이다. 세금이 나온다.`,
+    trap: net < 0 ? `"적자라 세금 없겠죠?" — 장부는 ${won(net)}원 손실이지만, 필요경비로 인정되지 않는 항목을 더하면 세법상 사업소득금액은 ${won(income)}원이다.${income > 0 ? ' 세금이 나온다.' : ''}` : `장부 당기순이익 ${won(net)}원에 세무조정을 더하고 빼면 세법상 사업소득금액 ${won(income)}원.`,
     srcs:[{ src:'계산' }] });
 
   const handoff = {
@@ -3193,6 +3375,34 @@ CASE.faq[3] = [
   { q:'국민연금·노란우산도 매달 나가는 돈인데 비용 아니에요? 렌트카는 운행일지를 안 썼는데요?',
     a:'국민연금과 노란우산은 가게 비용은 아니지만 5단계에서 "소득공제"로 따로 빼 드려요. 건강보험료는 비용으로 인정돼요. 렌트카는 1년 차량 비용이 1,062만원으로 1,500만원 이하라 운행일지가 없어도 전부 비용으로 인정돼요.' }
 ];
+
+// 작업 화면: 이 업체의 3단계 판단 결과로 만든 예상 질문 (최대 5개)
+FAQ_GEN[3] = res => {
+  const S = CASE.step3, D = res.detail, h = res.handoff, net = D.net, income = D.income;
+  const me = S.payroll.filter(p => p.relation === '본인'), fam = S.payroll.filter(p => p.relation !== '본인' && p.relation !== '직원' && !p.worked);
+  const famOk = S.payroll.filter(p => p.relation !== '본인' && p.relation !== '직원' && p.worked);
+  const pn = h.toDeduction.pension, yl = h.toDeduction.yellowUmbrella;
+  const big = D.dep.filter(a => a.over > 0).sort((a, b) => b.over - a.over)[0];
+  const hh = sum(S.household.map(x => x.amount));
+  return [
+    net < 0 ? { q:'적자라서 세금 없겠죠?',
+      a:`장부는 ${wonKo(-net)} 적자지만, 세법에서 비용으로 안 쳐주는 것을 다시 더하면 사업으로 번 돈은 ${wonKo(income)}이에요.${income > 0 ? ' 그래서 세금이 나와요.' : ''}`,
+      tip: pn || yl ? '다만 국민연금·노란우산·가족 공제는 5단계에서 따로 빼 드려요.' : '' }
+      : { q:'장부 이익하고 세금 계산하는 이익이 왜 달라요?',
+      a:`장부 이익은 ${wonKo(net)}이지만, 세법에서 비용으로 안 쳐주는 것을 더하고 따로 인정되는 것을 빼면 사업으로 번 돈은 ${wonKo(income)}이에요.` },
+    me.length ? { q:'제가 매달 가져간 돈은 인건비 아니에요?',
+      a:`개인사업자는 대표님 본인이 직원이 아니에요. 그래서 가져가신 ${wonKo(sum(me.map(p => p.amount)))}은 비용이 아니라 가게에서 번 돈을 미리 가져간 거예요. 법인 대표와 달라요.` } : null,
+    fam.length ? { q:`${fam[0].role || fam[0].relation} 이름으로 준 돈은 인건비 아니에요?`,
+      a:`실제로 가게에서 일한 기록이 없어서 인건비로 인정되지 않아요(${wonKo(sum(fam.map(p => p.amount)))}). 집안 용돈으로 봐요. 대신 그 가족의 소득으로도 보지 않아요.`,
+      tip: famOk.length ? `${famOk.map(p => p.name).join(', ')} 님처럼 출근기록·근로계약서가 있으면 가족이라도 인정돼요.` : '' } : null,
+    hh ? { q:'가게 카드로 쓴 가족 지출도 비용 아니에요?',
+      a:`가게 카드로 결제했어도 가족 외식·학원비 같은 집안 지출은 비용이 아니에요. ${wonKo(hh)}을 비용에서 뺐어요.` } : null,
+    big ? { q:`${big.name}${josa(big.name, '은', '는')} 돈을 다 냈는데 올해 비용으로 다 못 넣어요?`,
+      a:`오래 쓰는 시설이라 ${S.depreciation.life}년에 나눠서 비용으로 처리해요. 올해는 ${big.months}개월치 ${wonKo(big.range)}만 비용이에요. 나머지는 사라지는 게 아니라 다음 해부터 나눠서 비용이 돼요.` } : null,
+    pn || yl ? { q:'국민연금·노란우산도 매달 나가는 돈인데 비용 아니에요?',
+      a:`가게 비용은 아니지만 5단계에서 "소득공제"로 따로 빼 드려요(${[pn ? `국민연금 ${wonKo(pn)}` : '', yl ? `노란우산 ${wonKo(yl)}` : ''].filter(Boolean).join(', ')}).${h.healthInsuranceExpensed ? ' 건강보험료는 비용으로 인정돼요.' : ''}` } : null
+  ].filter(Boolean).slice(0, 5);
+};
 
 /* ---- 3단계 화면 맨 위 요약: 서식47 가산·차감 합계와 사업소득금액 ---- */
 STEPS[2].summary = r => ({ title:'사업소득금액 요약', items:[
@@ -3558,7 +3768,7 @@ render();
 /* ---- [2] CASE 추가: 5단계 자료 ---- */
 CASE.docs.push(
   { id:'savings', step:5, label:'연금저축 납입증명·중간예납 납부확인',            keywords:['연금저축'] },
-  { id:'ins5',    step:5, label:'국민연금·건강보험·노란우산 납입확인 — 3단계 자료 재사용', keywords:['노란우산'] }
+  { id:'ins5',    step:5, label:'국민연금·건강보험·노란우산 납입확인', keywords:['노란우산'] }
 );
 CASE.step5 = {
   pensionSavings:{ v:3000000, doc:'savings', note:'연금저축계좌(본인 명의) 2026년 납입액 — 소득공제가 아니라 6단계 연금계좌세액공제' },
@@ -3775,7 +3985,7 @@ CASE.docs.push(
   { id:'meat',     step:6, label:'정육 코너 구분경리 요약',              keywords:['구분경리'] },
   { id:'memo',     step:6, label:'신고 수임 메모 (세무사무실)',          keywords:['수임'] },
   { id:'rateSheet',step:6, label:'기준값·산출세액계산기 (5일차)',        keywords:['기준값'] },
-  { id:'savings6', step:6, label:'연금저축·중간예납 — 5단계 자료 재사용', keywords:['연금저축'] }
+  { id:'savings6', step:6, label:'연금저축·중간예납', keywords:['연금저축'] }
 );
 CASE.step6 = {
   // 기준값 시트(18) 세율표 — 시트 제목은 "2025년 귀속 기준" → MCP LAW 2026년 현행 제55조와 대조해 같음을 확인
